@@ -103,8 +103,10 @@ export default function SearchPage({
     <>
       <PageHeader
         lang={lang}
+        theme="search"
+        eyebrow="Hybrid discovery engine|हाइब्रिड खोज इंजन|हायब्रिड शोध इंजिन"
         title="Discovery search|खोज इंजन|शोध इंजिन"
-        desc="Search 230+ specific careers, courses, scholarships, exams, skills, and live external sources — try natural-language questions too.|230+ करियर, कोर्स, छात्रवृत्ति, परीक्षा, कौशल और लाइव बाहरी स्रोत एक साथ खोजें।|230+ करिअर, अभ्यासक्रम, शिष्यवृत्ती, परीक्षा, कौशल्ये व थेट बाह्य स्रोत एकाच ठिकाणी शोधा."
+        desc="Search 262 specific careers, courses, scholarships, exams, skills, and live external sources — try natural-language questions too.|262 करियर, कोर्स, छात्रवृत्ति, परीक्षा, कौशल और लाइव बाहरी स्रोत एक साथ खोजें।|262 करिअर, अभ्यासक्रम, शिष्यवृत्ती, परीक्षा, कौशल्ये व थेट बाह्य स्रोत एकाच ठिकाणी शोधा."
       />
 
       <div className="search-wrap">

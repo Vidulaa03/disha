@@ -1,104 +1,377 @@
-/* Disha Design System — Tokens */
+/* Disha Art-Directed Design System — Editorial Print × Youthful Color Blocks */
+/* Deliberately flat, bold, high-contrast, tactile. Zero AI-SaaS gradient soup. */
 :root {
-  /* Typography */
-  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", Arial, sans-serif;
-  --text-xs: 0.75rem;
-  --text-sm: 0.84rem;
-  --text-base: 0.94rem;
-  --text-md: 1.05rem;
-  --text-lg: clamp(1.2rem, 2.2vw, 1.55rem);
-  --text-xl: clamp(1.65rem, 3.2vw, 2.35rem);
-  --text-2xl: clamp(1.9rem, 4vw, 3.25rem);
+  /* Type pairing: expressive display + crisp readable sans */
+  --font-display: "Bricolage Grotesque", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-sans: "DM Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
 
-  /* Brand & Accent Palette */
-  --brand-900: #2b1647;
-  --brand-800: #3d2163;
-  --brand-700: #4e2a84;
-  --brand-600: #6b42b3;
-  --brand-500: #7f58c7;
-  --brand-200: #d9c9f2;
-  --brand-100: #efe8fb;
-  --brand-50: #f7f3fd;
+  --text-xs: 0.76rem;
+  --text-sm: 0.86rem;
+  --text-base: 0.96rem;
+  --text-md: 1.1rem;
+  --text-lg: clamp(1.3rem, 2.5vw, 1.8rem);
+  --text-xl: clamp(1.85rem, 3.6vw, 2.7rem);
+  --text-2xl: clamp(2.25rem, 5vw, 4.1rem);
 
-  --accent-gold: #ffd98e;
-  --accent-gold-hover: #ffe5b0;
-  --accent-gold-ink: #38214f;
-  --accent-teal: #1d705c;
-  --accent-teal-bg: #def2eb;
+  /* Grounded Paper & Crisp Ink */
+  --paper: #f6f1e7;          /* Warm unbleached editorial canvas */
+  --surface: #fffcf7;        /* Crisp warm white */
+  --surface-tint: #eee6d6;   /* Deeper kraft cream */
+  --ink: #161412;            /* Rich print black */
+  --ink-secondary: #3a342e;
+  --ink-muted: #5c534a;
+  --rule: #d9cfbe;           /* Hairline warm rule */
+  --rule-ink: #161412;       /* Bold editorial divider */
 
-  /* Neutrals & Surfaces */
-  --bg: #faf7f1;
-  --surface: #fffefd;
-  --surface-subtle: #f4f0e8;
-  --surface-muted: #f2edf8;
-  --ink: #241f36;
-  --ink-secondary: #4e4661;
-  --ink-muted: #69627a;
-  --border: #e5dfec;
-  --border-strong: #cfc3e0;
+  /* Bold Designed Color Blocks (solid, flat, purposeful) */
+  --violet: #3a1c71;         /* Deep violet — Brand / Career Discovery */
+  --violet-mid: #5b32a8;
+  --violet-soft: #eae2f8;
 
-  /* Semantic Feedback */
-  --success: #226b42;
-  --success-bg: #e5f5ec;
-  --success-border: #b8e1c8;
-  --warning: #8a5612;
-  --warning-bg: #fff4df;
-  --warning-border: #f0d29c;
-  --danger: #9e2a3b;
-  --danger-bg: #fdecef;
-  --info: #235b8c;
-  --info-bg: #e8f2fc;
+  --cobalt: #1b4fd6;         /* Cobalt — Search / Entrance Guide */
+  --cobalt-soft: #e2eafc;
 
-  /* Domain Pastel Tints */
-  --dom-tech-bg: #e6ecff;
-  --dom-tech-ink: #2f429b;
-  --dom-finance-bg: #e2f3e8;
-  --dom-finance-ink: #256442;
-  --dom-creative-bg: #ffecd6;
-  --dom-creative-ink: #8c5218;
-  --dom-health-bg: #ffe5e9;
-  --dom-health-ink: #a2324c;
-  --dom-practical-bg: #eee5fd;
-  --dom-practical-ink: #5d35a3;
-  --dom-social-bg: #dff0f4;
-  --dom-social-ink: #1e6273;
+  --orange: #f25c24;         /* Vivid tangerine — Assessment */
+  --orange-soft: #fde6db;
 
-  /* Spacing */
-  --sp-1: 4px;
-  --sp-2: 8px;
-  --sp-3: 12px;
-  --sp-4: 16px;
-  --sp-5: 20px;
-  --sp-6: 24px;
-  --sp-8: 32px;
+  --lime: #d1f54f;           /* Electric lime highlight (pairs with --ink!) */
+  --lime-deep: #5a7300;
 
-  /* Radii */
-  --r-sm: 9px;
-  --r-md: 13px;
-  --r-lg: 18px;
-  --r-xl: 24px;
+  --coral: #ff586d;          /* Coral — Myth or Fact / Shortlist */
+  --coral-soft: #ffe3e7;
+
+  --teal: #0b7a6d;           /* Deep turquoise/teal — Funding */
+  --teal-soft: #d7f0ec;
+
+  --sky: #a9dbff;            /* Sky — Skills & Workbook */
+  --sky-ink: #0c3b66;
+  --sky-soft: #e7f4ff;
+
+  --marigold: #f7b928;       /* Warm yellow — Milestones / Notes */
+  --marigold-soft: #fff2cc;
+
+  --pink-soft: #fce2f0;
+  --pink-ink: #9d174d;
+
+  /* Compatibility aliases */
+  --bg: var(--paper);
+  --border: var(--rule);
+  --border-strong: #bfb39f;
+  --brand-900: var(--violet);
+  --brand-800: var(--violet);
+  --brand-700: var(--violet);
+  --brand-600: var(--violet-mid);
+  --brand-500: var(--violet-mid);
+  --brand-200: var(--rule-ink);
+  --brand-100: var(--violet-soft);
+  --brand-50: var(--surface-tint);
+  --accent-gold: var(--marigold);
+  --accent-teal: var(--teal);
+
+  /* Semantic */
+  --success: #0b6e4f;
+  --success-bg: #d9f3e7;
+  --success-border: #0b6e4f;
+  --warning: #8f4700;
+  --warning-bg: #fff0c7;
+  --warning-border: #b35a00;
+  --danger: #a61133;
+  --danger-bg: #ffe2e8;
+  --info: #1540b0;
+  --info-bg: #e1ebff;
+
+  /* Domain flat accent tags */
+  --dom-tech: #1b4fd6;
+  --dom-finance: #0b7a6d;
+  --dom-creative: #e03c68;
+  --dom-health: #d94626;
+  --dom-practical: #5b32a8;
+  --dom-social: #0c5d87;
+
+  /* Disciplined Print Radii (varied, NOT pill-soup!) */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 18px;
   --r-pill: 999px;
 
-  /* Elevation */
-  --shadow-xs: 0 2px 8px rgba(42, 26, 70, 0.04);
-  --shadow-sm: 0 6px 20px rgba(42, 26, 70, 0.06);
-  --shadow-md: 0 12px 30px rgba(42, 26, 70, 0.11);
+  /* Tactile offset shadows (no blurry glows) */
+  --shadow-xs: 0 1px 0 rgba(22, 20, 18, 0.08);
+  --shadow-sm: 3px 3px 0 #161412;
+  --shadow-md: 5px 5px 0 #161412;
 
-  /* Focus */
-  --focus-ring: 0 0 0 3px rgba(127, 88, 199, 0.45);
+  --focus-ring: 0 0 0 3px var(--lime), 0 0 0 5px var(--ink);
 
   /* Layout */
-  --sidebar-w: 252px;
-  --sidebar-w-md: 224px;
+  --sidebar-w: 248px;
+  --sidebar-w-md: 218px;
   --topbar-h: 72px;
   --topbar-h-sm: 60px;
   --bottom-nav-h: 64px;
-  --content-max: 1240px;
+  --content-max: 1280px;
 
-  /* Z-index */
   --z-topbar: 20;
   --z-drawer: 25;
   --z-sidebar: 30;
   --z-bottom-nav: 30;
   --z-skip: 100;
+}
+
+/* ========== ART-DIRECTED DARK MODE (Warm Ink & High-Contrast Color Blocks) ========== */
+[data-theme="dark"] {
+  --paper: #121017;
+  --surface: #1d1a26;
+  --surface-tint: #292536;
+  --ink: #f4efe6;
+  --ink-secondary: #d4cce0;
+  --ink-muted: #a69db8;
+  --rule: #3a334a;
+  --rule-ink: #e8e0d2;
+
+  --bg: var(--paper);
+  --border: var(--rule);
+  --border-strong: #544b69;
+
+  /* Softened ink-tinted fills for dark paper */
+  --violet-soft: #2e224d;
+  --cobalt-soft: #1d2b54;
+  --orange-soft: #3d2117;
+  --coral-soft: #3d1d24;
+  --teal-soft: #143330;
+  --sky-soft: #182b3f;
+  --marigold-soft: #3a2e12;
+  --pink-soft: #3d1c30;
+
+  --success: #5eead4;
+  --success-bg: #113029;
+  --success-border: #2dd4bf;
+  --warning: #fcd34d;
+  --warning-bg: #36280d;
+  --warning-border: #f59e0b;
+  --danger: #fda4af;
+  --danger-bg: #3b1721;
+  --info: #d1f54f;
+  --info-bg: #252b12;
+
+  /* Tactile crisp dark-mode shadows */
+  --shadow-xs: 0 1px 0 rgba(0, 0, 0, 0.35);
+  --shadow-sm: 3px 3px 0 #050408;
+  --shadow-md: 5px 5px 0 #050408;
+}
+
+/* Ensure high contrast on specific colored surfaces in dark mode */
+[data-theme="dark"] .primary {
+  background: var(--violet-mid);
+  color: #fff;
+  border-color: var(--ink);
+}
+[data-theme="dark"] .secondary {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--rule-ink);
+}
+[data-theme="dark"] .secondary:hover:not(:disabled) {
+  background: var(--lime);
+  color: #161412;
+}
+[data-theme="dark"] .welcome-v2 .primary {
+  background: var(--lime);
+  color: #161412;
+  border-color: #161412;
+}
+[data-theme="dark"] .welcome-v2 {
+  background: #2f155e;
+  border-color: var(--rule-ink);
+}
+[data-theme="dark"] .hero-photo-caption {
+  background: #0d0b12;
+  color: var(--paper);
+}
+[data-theme="dark"] .nav-link.active,
+[data-theme="dark"] .bottom-nav .nav-link.active,
+[data-theme="dark"] .hub-tabs button.active,
+[data-theme="dark"] .pills button.selected {
+  background: var(--lime);
+  color: #161412;
+  border-color: var(--lime);
+}
+[data-theme="dark"] .nav-link.active .nav-count {
+  background: #161412;
+  color: var(--lime);
+}
+[data-theme="dark"] .side-note {
+  background: var(--marigold);
+  color: #161412;
+  border-color: #161412;
+}
+[data-theme="dark"] .side-note p {
+  color: #26201a;
+}
+[data-theme="dark"] .logo {
+  background: var(--lime);
+  color: #161412;
+  border-color: #161412;
+}
+[data-theme="dark"] .global-search-trigger {
+  background: var(--surface);
+  border-color: var(--rule-ink);
+}
+[data-theme="dark"] .global-search-trigger:hover {
+  background: var(--surface-tint);
+}
+[data-theme="dark"] .search-kbd {
+  background: var(--surface-tint);
+  color: var(--ink);
+  border-color: var(--rule-ink);
+}
+[data-theme="dark"] .search-result:hover,
+[data-theme="dark"] .career-card:hover {
+  background: var(--surface-tint);
+}
+[data-theme="dark"] .interest-tile:hover {
+  background: var(--lime);
+  color: #161412;
+}
+[data-theme="dark"] .interest-tile:hover .it-num {
+  color: #2a2822;
+}
+[data-theme="dark"] .interest-tile .it-icon-wrap {
+  background: var(--surface-tint);
+  color: var(--ink);
+  border-color: var(--rule-ink);
+}
+[data-theme="dark"] .h-scroll-card {
+  color: #161412;
+  border-color: #161412;
+}
+[data-theme="dark"] .h-scroll-card h3,
+[data-theme="dark"] .h-scroll-card small {
+  color: #161412;
+}
+[data-theme="dark"] .h-scroll-card:nth-child(4n+1) { background: #9bd2fa; }
+[data-theme="dark"] .h-scroll-card:nth-child(4n+2) { background: #f8d472; }
+[data-theme="dark"] .h-scroll-card:nth-child(4n+3) { background: #d5c1fa; }
+[data-theme="dark"] .h-scroll-card:nth-child(4n+4) { background: #98ded3; }
+[data-theme="dark"] .stream-card:nth-child(4) { color: #161412; }
+[data-theme="dark"] .choice.chosen,
+[data-theme="dark"] .subject.chosen,
+[data-theme="dark"] .mini-btn.active,
+[data-theme="dark"] .completion-pill,
+[data-theme="dark"] .fact {
+  background: var(--lime);
+  color: #161412;
+  border-color: #161412;
+}
+[data-theme="dark"] .chosen .radio-circle {
+  border-color: #161412;
+}
+[data-theme="dark"] .chosen .radio-circle::after {
+  background: #161412;
+}
+[data-theme="dark"] .subject.chosen > span {
+  background: #161412;
+  color: var(--lime);
+}
+[data-theme="dark"] .myth {
+  background: var(--surface-tint);
+  color: var(--ink);
+}
+[data-theme="dark"] .quiz-facts span,
+[data-theme="dark"] .milestone-number,
+[data-theme="dark"] .grade-line select,
+[data-theme="dark"] .tool-icon,
+[data-theme="dark"] .large-icon,
+[data-theme="dark"] .rich-details summary::after {
+  color: #161412;
+  border-color: #161412;
+}
+[data-theme="dark"] .milestone.done .milestone-body {
+  background: var(--success-bg);
+}
+[data-theme="dark"] .page-banner.theme-skills,
+[data-theme="dark"] .page-banner.theme-journey,
+[data-theme="dark"] .page-banner.theme-shortlist {
+  color: #161412;
+}
+[data-theme="dark"] .page-banner.theme-pulse {
+  background: #272138;
+  color: #f4efe6;
+}
+[data-theme="dark"] .bento-card.bento-pulse {
+  background: #272138;
+  color: #f4efe6;
+}
+[data-theme="dark"] .detail-hero.dom-social {
+  color: #161412;
+}
+[data-theme="dark"] th {
+  background: #0d0b12;
+  color: var(--lime);
+}
+[data-theme="dark"] tbody tr:hover td {
+  background: var(--surface-tint);
+}
+[data-theme="dark"] .pills button:hover,
+[data-theme="dark"] .family-pill:hover,
+[data-theme="dark"] .hub-tabs button:hover,
+[data-theme="dark"] .choice:hover,
+[data-theme="dark"] .subject:hover,
+[data-theme="dark"] .tool-card:hover,
+[data-theme="dark"] .quick-card:hover,
+[data-theme="dark"] .roadmap-card:hover {
+  background: var(--surface-tint);
+  color: var(--ink);
+}
+[data-theme="dark"] .chip-link:hover,
+[data-theme="dark"] .auto-dropdown button:hover {
+  background: var(--lime);
+  color: #161412;
+}
+[data-theme="dark"] a {
+  color: #7ab8ff;
+}
+[data-theme="dark"] a:hover {
+  color: var(--lime);
+}
+[data-theme="dark"] .chip-link {
+  color: var(--ink);
+}
+[data-theme="dark"] .news-card:hover {
+  background: var(--surface);
+}
+[data-theme="dark"] .fee-result span {
+  color: var(--lime);
+}
+[data-theme="dark"] .install-banner {
+  background: var(--lime);
+  color: #161412;
+}
+[data-theme="dark"] .install-banner p,
+[data-theme="dark"] .install-banner button {
+  color: #161412;
+}
+[data-theme="dark"] .badge {
+  border-color: var(--rule);
+}
+[data-theme="dark"] .text-button {
+  color: var(--ink);
+}
+[data-theme="dark"] .text-button:hover {
+  color: var(--lime);
+}
+[data-theme="dark"] .mini-myth .text-button {
+  color: #fff;
+}
+[data-theme="dark"] .global-search-trigger {
+  background: var(--surface);
+}
+@media (max-width: 760px) {
+  [data-theme="dark"] .global-search-trigger {
+    background: var(--lime);
+    color: #161412;
+  }
+  [data-theme="dark"] .global-search-trigger span:first-child {
+    color: #161412;
+  }
 }

@@ -62,6 +62,8 @@ export default function AdminPage({
     <>
       <PageHeader
         lang={lang}
+        theme="exams"
+        eyebrow="Live operations|लाइव संचालन|थेट संचालन"
         title="Data Infrastructure & NGO Admin Console|डेटा इन्फ्रास्ट्रक्चर और NGO एडमिन|डेटा इन्फ्रास्ट्रक्चर व NGO ॲडमिन"
         desc="Live automated provider health, sync runs, and real device telemetry — zero simulated updates or fake student stats.|स्वचालित डेटा स्रोतों की वास्तविक स्थिति और स्थानीय आँकड़े।|स्वयंचलित डेटा स्रोतांची प्रत्यक्ष स्थिती व स्थानिक आकडेवारी."
       />

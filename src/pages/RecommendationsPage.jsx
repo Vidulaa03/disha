@@ -102,6 +102,8 @@ export default function RecommendationsPage({
     <>
       <PageHeader
         lang={lang}
+        theme="assess"
+        eyebrow="Personalized matching|व्यक्तिगत मिलान|वैयक्तिक जुळवणी"
         title="Find your best-fit paths|अपने अनुकूल रास्ते खोजें|तुमच्यासाठी योग्य मार्ग शोधा"
         desc="Explainable rule-based matching across careers, courses, exams, scholarships, skills and free resources.|करियर, कोर्स, परीक्षा, छात्रवृत्ति, कौशल और संसाधनों के लिए पारदर्शी नियम-आधारित सुझाव।|करिअर, अभ्यासक्रम, परीक्षा, शिष्यवृत्ती, कौशल्ये व संसाधनांसाठी पारदर्शक नियम-आधारित सूचना."
       />

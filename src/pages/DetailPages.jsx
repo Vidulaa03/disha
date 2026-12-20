@@ -12,6 +12,7 @@ import { evaluateScholarshipEligibility } from '../engine/recommend.js';
 import { InteractiveRoadmap } from '../Discovery.jsx';
 import { subjects as SUBJECT_LIST } from '../enhancements.js';
 import { Button, Notice, EmptyState, PageHeader, SectionHeading } from '../components/ui.jsx';
+import { DomainIconSvg } from '../components/Illustrations.jsx';
 import SalarySection from '../components/SalarySection.jsx';
 
 export function CareerDetailPage({
@@ -47,7 +48,7 @@ export function CareerDetailPage({
         ← {t('Back|पीछे|मागे')}
       </button>
 
-      <header className="detail-hero">
+      <header className={`detail-hero dom-${career.domain}`}>
         <div>
           <div className="result-badges" style={{ marginBottom: 8 }}>
             <span className="badge">{family.code}. {family.name}</span>
@@ -74,7 +75,9 @@ export function CareerDetailPage({
             </Button>
           </div>
         </div>
-        <span className="detail-symbol" aria-hidden="true">{family.icon}</span>
+        <span className="detail-symbol" aria-hidden="true">
+          <DomainIconSvg id={career.family || career.domain} size={76} />
+        </span>
       </header>
 
       {/* What they do & Day-to-day responsibilities (ALL grades) */}
@@ -202,23 +205,25 @@ export function CareerDetailPage({
 
       <SalarySection career={career} lang={lang} />
 
-      <section className="panel">
-        <h3>{t('References & data transparency|संदर्भ और डेटा पारदर्शिता|संदर्भ व डेटा पारदर्शकता')}</h3>
-        <div className="pill-links">
-          {(career.references || []).map((ref) => (
-            <a key={ref.url + ref.label} className="chip-link" href={ref.url} target="_blank" rel="noopener noreferrer">
-              {ref.label} ↗
-            </a>
-          ))}
+      <details className="rich-details">
+        <summary>{t('References & data transparency|संदर्भ और डेटा पारदर्शिता|संदर्भ व डेटा पारदर्शकता')}</summary>
+        <div className="rich-details-body">
+          <div className="pill-links">
+            {(career.references || []).map((ref) => (
+              <a key={ref.url + ref.label} className="chip-link" href={ref.url} target="_blank" rel="noopener noreferrer">
+                {ref.label} ↗
+              </a>
+            ))}
+          </div>
+          <small>
+            <strong>Data status:</strong> {career.dataMaturity} · <strong>Last updated:</strong> {career.lastUpdated} ·{' '}
+            {career.employmentOutlookNote}
+          </small>
+          <small>
+            Salary ranges are intentionally omitted until linked to verified, geographically relevant sources.
+          </small>
         </div>
-        <small>
-          <strong>Data status:</strong> {career.dataMaturity} · <strong>Last updated:</strong> {career.lastUpdated} ·{' '}
-          {career.employmentOutlookNote}
-        </small>
-        <small>
-          Salary ranges are intentionally omitted until linked to verified, geographically relevant sources.
-        </small>
-      </section>
+      </details>
     </>
   );
 }

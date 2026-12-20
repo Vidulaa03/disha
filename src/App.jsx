@@ -29,12 +29,14 @@ import { parseRoute, buildHash, navGroupForRoute, routeTitle } from './router.js
 import {
   SkipLink,
   PageHeader,
+  PageBanner,
   SectionHeading,
   Button,
   ProgressBar,
   Notice,
   CareerCard
 } from './components/ui.jsx';
+import { DomainIconSvg, HeroComposition } from './components/Illustrations.jsx';
 import {
   CareerDetailPage,
   CourseDetailPage,
@@ -126,6 +128,24 @@ const currency = (n) =>
 export default function App() {
   const [lang, setLang] = useLocal('lang', 'en');
   const t = (s) => tr(s, lang);
+  const [theme, setTheme] = useState(() => {
+    try {
+      const saved = localStorage.getItem('disha-theme');
+      if (saved === 'dark' || saved === 'light') return saved;
+      return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('disha-theme', theme);
+    } catch {}
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#121017' : '#3a1c71');
+  }, [theme]);
 
   const [route, setRoute] = useState(() => parseRoute(window.location.hash));
   const [filter, setFilter] = useState(() => route.query.pathway || 'all');
@@ -305,6 +325,23 @@ export default function App() {
     window.addEventListener('beforeinstallprompt', handler);
     return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
+
+  // Global keyboard shortcut: Ctrl+K / Cmd+K or "/" opens Discovery Search
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const tag = (e.target?.tagName || '').toLowerCase();
+      const inField = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        navigate('search', {}, globalQuery ? { q: globalQuery } : {});
+      } else if (e.key === '/' && !inField && page !== 'search') {
+        e.preventDefault();
+        navigate('search', {}, globalQuery ? { q: globalQuery } : {});
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [navigate, globalQuery, page]);
 
   const openCareer = (c) => {
     if (page !== 'detail') setDetailFrom(page);
@@ -610,9 +647,10 @@ export default function App() {
             aria-label={t('Search everything|सब खोजें|सर्व शोधा')}
           >
             <span aria-hidden="true">⌕</span>
-            <span>
-              {t('Search careers, courses, exams…|करियर, कोर्स, परीक्षा खोजें…|करिअर, अभ्यासक्रम, परीक्षा शोधा…')}
+            <span className="search-trigger-text">
+              {t('Search careers, courses, scholarships, exams…|करियर, कोर्स, छात्रवृत्ति, परीक्षा खोजें…|करिअर, अभ्यासक्रम, शिष्यवृत्ती, परीक्षा शोधा…')}
             </span>
+            <kbd className="search-kbd" aria-hidden="true">Ctrl K</kbd>
           </button>
 
           <div className="top-actions">
@@ -624,6 +662,16 @@ export default function App() {
                 <option value="mr">मराठी</option>
               </select>
             </label>
+            <button
+              type="button"
+              className="theme-toggle"
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+              aria-pressed={theme === 'dark'}
+              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+            >
+              {theme === 'dark' ? '☀' : '☾'}
+            </button>
             <button
               type="button"
               className="top-save"
@@ -666,7 +714,7 @@ export default function App() {
           </div>
         )}
 
-        <main id="main" ref={mainRef} tabIndex={-1}>
+        <main id="main" ref={mainRef} tabIndex={-1} key={page} className="page-enter">
           {page === 'home' && (
             <>
               <section className="welcome-v2">
@@ -674,7 +722,10 @@ export default function App() {
                   <span className="eyebrow">
                     {t(GRADE_GUIDANCE[tier].label)} · {t('YOUR PACE. YOUR PATH.|आपकी गति। आपका रास्ता।|तुमची गती. तुमचा मार्ग.')}
                   </span>
-                  <h1>{t('Find a path that feels like you.|अपना मनपसंद रास्ता खोजें।|तुमच्या आवडीचा मार्ग शोधा.')}</h1>
+                  <h1>
+                    {t('Find a path that feels like ')}
+                    <span className="hl-gold">{t('you.|आपका।|तुमचा.')}</span>
+                  </h1>
                   <p>{t(GRADE_GUIDANCE[tier].welcome)}</p>
                   <div className="hero-actions">
                     <Button arrow onClick={() => navigate('quiz')}>
@@ -687,12 +738,24 @@ export default function App() {
                 </div>
                 <div className="hero-photo">
                   <img src={heroImage} alt={t('Students learning together|साथ पढ़ते विद्यार्थी|एकत्र शिकणारे विद्यार्थी')} />
-                  <div className="hero-photo-label">
-                    <span aria-hidden="true">✦</span>
-                    {t('Free career guidance. No account needed.|मुफ्त करियर मार्गदर्शन। अकाउंट ज़रूरी नहीं।|मोफत करिअर मार्गदर्शन. खाते आवश्यक नाही.')}
+                  <div className="hero-photo-caption">
+                    {t('Free career guidance · No account needed|मुफ्त करियर मार्गदर्शन · अकाउंट ज़रूरी नहीं|मोफत करिअर मार्गदर्शन · खाते आवश्यक नाही')}
                   </div>
                 </div>
               </section>
+
+              <div className="hero-stats" aria-label="Platform overview">
+                <span><strong>{ALL_CAREERS.length}</strong> {t('specific careers|विशिष्ट करियर|विशिष्ट करिअर')}</span>
+                <span><strong>15</strong> {t('career families|करियर श्रेणियाँ|करिअर प्रकार')}</span>
+                <span><strong>10</strong> {t('live news sectors|लाइव समाचार क्षेत्र|थेट बातमी क्षेत्रे')}</span>
+                <span><strong>3</strong> {t('languages (EN/HI/MR)|भाषाएँ (EN/HI/MR)|भाषा (EN/HI/MR)')}</span>
+              </div>
+
+              <button type="button" className="home-search search-box" onClick={() => navigate('search')}>
+                <span aria-hidden="true">⌕</span>
+                <span>{t('Search any career, course, scholarship, exam or question…|कोई भी करियर, कोर्स, छात्रवृत्ति, परीक्षा या प्रश्न खोजें…|कोणतेही करिअर, अभ्यासक्रम, शिष्यवृत्ती, परीक्षा किंवा प्रश्न शोधा…')}</span>
+                <span aria-hidden="true">→</span>
+              </button>
 
               <div className="grade-line">
                 <label htmlFor="grade">{t('I am in Class|मैं कक्षा में हूँ|मी इयत्तेत आहे')}</label>
@@ -704,11 +767,33 @@ export default function App() {
                 <span>{t(GRADE_GUIDANCE[tier].banner)}</span>
               </div>
 
-              <button type="button" className="home-search search-box" onClick={() => navigate('search')}>
-                <span aria-hidden="true">⌕</span>
-                <span>{t('Search careers, courses, scholarships and news…|करियर, कोर्स, छात्रवृत्ति और खबरें खोजें…|करिअर, अभ्यासक्रम, शिष्यवृत्ती व बातम्या शोधा…')}</span>
-                <span aria-hidden="true">→</span>
-              </button>
+              {/* Colorful Bento Feature Showcase */}
+              <div className="bento-row">
+                <button type="button" className="bento-card bento-assess" onClick={() => navigate('quiz')}>
+                  <span className="bento-tag">{t('20 Questions|20 प्रश्न|20 प्रश्न')}</span>
+                  <div>
+                    <h3>{t('Discover your interests & strengths|अपनी रुचियाँ और ताकत पहचानें|आवडी व सामर्थ्य ओळखा')}</h3>
+                    <p>{t('An interactive activity with zero wrong answers — explore what excites you.|बिना दबाव की इंटरैक्टिव गतिविधि।|ताणाशिवाय परस्परसंवादी उपक्रम.')}</p>
+                  </div>
+                  <span className="bento-cta">{t('Start assessment|आकलन शुरू करें|चाचणी सुरू करा')} →</span>
+                </button>
+                <button type="button" className="bento-card bento-funding" onClick={() => navigate('funding')}>
+                  <span className="bento-tag">{t('Scholarships|छात्रवृत्ति|शिष्यवृत्ती')}</span>
+                  <div>
+                    <h3>{t('Funding & Fee Planner|आर्थिक मदद और बजट|आर्थिक मदत व अंदाजपत्रक')}</h3>
+                    <p>{t('Official scholarship portals plus an annual fee calculator.|पोर्टल लिंक और फीस कैलकुलेटर।|पोर्टल दुवे व शुल्क गणक.')}</p>
+                  </div>
+                  <span className="bento-cta">{t('Explore funding|मदद देखें|मदत पहा')} →</span>
+                </button>
+                <button type="button" className="bento-card bento-pulse" onClick={() => navigate('news')}>
+                  <span className="bento-tag">{t('Live Feed|लाइव अपडेट|थेट बातम्या')}</span>
+                  <div>
+                    <h3>{t('Career Pulse|करियर पल्स|करिअर पल्स')}</h3>
+                    <p>{t('Real news across 10 career fields from verified publishers.|10 क्षेत्रों की ताज़ा खबरें।|10 क्षेत्रांतील ताज्या बातम्या.')}</p>
+                  </div>
+                  <span className="bento-cta">{t('Read updates|खबरें पढ़ें|बातम्या वाचा')} →</span>
+                </button>
+              </div>
 
               <SectionHeading
                 lang={lang}
@@ -716,7 +801,7 @@ export default function App() {
                 desc="Pick any area to explore — no assessment required.|खोजने के लिए कोई भी क्षेत्र चुनें — आकलन ज़रूरी नहीं।|शोध घेण्यासाठी कोणतेही क्षेत्र निवडा — चाचणी आवश्यक नाही."
               />
               <div className="interest-grid">
-                {INTEREST_CATEGORIES.map((cat) => (
+                {INTEREST_CATEGORIES.map((cat, idx) => (
                   <button
                     type="button"
                     key={cat.id}
@@ -727,8 +812,12 @@ export default function App() {
                       navigate('explore');
                     }}
                   >
-                    <span className="it-icon" aria-hidden="true">{cat.icon}</span>
+                    <span className="it-num">{String(idx + 1).padStart(2, '0')}</span>
+                    <span className="it-icon-wrap" aria-hidden="true">
+                      <DomainIconSvg id={cat.id} size={18} />
+                    </span>
                     <span>{t(cat.label)}</span>
+                    <span className="it-arrow" aria-hidden="true">↗</span>
                   </button>
                 ))}
               </div>
@@ -759,13 +848,13 @@ export default function App() {
                         <span className="quick-icon gold" aria-hidden="true">↝</span>
                         <div>
                           <strong>{t('Recently viewed|हाल ही में देखा|नुकतेच पाहिलेले')}</strong>
-                          <p>{t(careers.find((c) => c.id === recentViewed[0])?.name || '')}</p>
+                          <p>{t(CAREER_BY_ID[recentViewed[0]]?.name || '')}</p>
                         </div>
                         <span aria-hidden="true">↗</span>
                       </button>
                     )}
                     <button type="button" className="quick-card" onClick={() => navigate('saved')}>
-                      <span className="quick-icon mint" aria-hidden="true">♡</span>
+                      <span className="quick-icon pink" aria-hidden="true">♡</span>
                       <div>
                         <strong>{t('Saved & goals|सहेजे गए व लक्ष्य|जतन केलेले व उद्दिष्टे')}</strong>
                         <p>{totalSavedCount} {t('saved|सहेजे|जतन')} · {goals.length} {t('goals|लक्ष्य|उद्दिष्टे')}</p>
@@ -775,6 +864,37 @@ export default function App() {
                   </div>
                 </>
               )}
+
+              {/* Horizontal Emerging Careers Spotlight */}
+              <SectionHeading
+                lang={lang}
+                title="Emerging careers to discover|उभरते नए करियर|उदयोन्मुख नवीन करिअर"
+                desc="Swipe through lesser-known, interdisciplinary roles beyond the usual list.|नए और अनजाने करियर की झलक।|वेगळ्या व उदयोन्मुख करिअरची झलक."
+                action={
+                  <button type="button" className="text-button" onClick={() => navigate('explore')}>
+                    {t('Explore all 262|सभी 262 देखें|सर्व 262 पहा')} →
+                  </button>
+                }
+              />
+              <div className="h-scroll-row">
+                {ALL_CAREERS.filter((c) => c.status === 'emerging').slice(0, 8).map((c) => (
+                  <button
+                    type="button"
+                    key={c.id}
+                    className="h-scroll-card"
+                    onClick={() => openCareer(c)}
+                  >
+                    <div className="card-top">
+                      <div className={'domain-icon ' + c.domain}>
+                        <DomainIconSvg id={c.family || c.domain} size={20} />
+                      </div>
+                      <span className="badge info">Emerging</span>
+                    </div>
+                    <h3>{c.title}</h3>
+                    <small>{c.familyName}</small>
+                  </button>
+                ))}
+              </div>
 
               <SectionHeading
                 lang={lang}
@@ -810,7 +930,7 @@ export default function App() {
               <SectionHeading
                 lang={lang}
                 title="Explore your pathways|अपने रास्ते खोजें|तुमचे मार्ग शोधा"
-                desc="Four ways forward after Class 10.|10वीं के बाद चार रास्ते।|दहावीनंतर चार मार्ग."
+                desc="Four vibrant ways forward after Class 10.|10वीं के बाद चार रास्ते।|दहावीनंतर चार मार्ग."
                 action={
                   <button type="button" className="text-button" onClick={() => { setFilter('all'); setDomainFilter('all'); navigate('explore'); }}>
                     {t('View all|सभी देखें|सर्व पहा')} →
@@ -853,14 +973,11 @@ export default function App() {
                 </section>
 
                 <section className="panel">
-                  <span className="eyebrow">{t('CAREER PULSE & OPPORTUNITIES|करियर पल्स और अवसर|करिअर पल्स व संधी')}</span>
-                  <h3>{t('Stay informed & plan funding|अपडेट रहें और आर्थिक मदद जानें|अद्ययावत राहा व आर्थिक मदत पहा')}</h3>
+                  <span className="eyebrow">{t('SKILLS, EXAMS & PLANNING|कौशल, परीक्षा और योजना|कौशल्ये, परीक्षा व नियोजन')}</span>
+                  <h3>{t('Turn curiosity into action|जिज्ञासा को कदम में बदलें|जिज्ञासेचे कृतीत रूपांतर करा')}</h3>
                   <div className="pill-links">
-                    <button type="button" className="chip-link" onClick={() => navigate('news')}>
-                      ◉ {t('Career Pulse updates|करियर पल्स खबरें|करिअर पल्स बातम्या')} →
-                    </button>
-                    <button type="button" className="chip-link" onClick={() => navigate('funding')}>
-                      ₹ {t('Scholarships & fees|छात्रवृत्ति और फीस|शिष्यवृत्ती व शुल्क')} →
+                    <button type="button" className="chip-link" onClick={() => navigate('skills')}>
+                      ⌘ {t('Free skills library|मुफ्त कौशल|मोफत कौशल्ये')} →
                     </button>
                     <button type="button" className="chip-link" onClick={() => navigate('exams')}>
                       ↗ {t('Entrance guide|प्रवेश गाइड|प्रवेश मार्गदर्शक')} →
@@ -868,9 +985,12 @@ export default function App() {
                     <button type="button" className="chip-link" onClick={() => navigate('plan')}>
                       ✓ {t('My journey|मेरी यात्रा|माझा प्रवास')} ({progress}%) →
                     </button>
+                    <button type="button" className="chip-link" onClick={() => navigate('colleges')}>
+                      ⌂ {t('College finder|कॉलेज|महाविद्यालये')} →
+                    </button>
                   </div>
                   <p className="muted">
-                    {t('Scholarship schemes link to official portals; verify current criteria and dates directly.|छात्रवृत्तियाँ आधिकारिक पोर्टल से जुड़ी हैं; पात्रता व तिथियाँ वहीं जाँचें।|शिष्यवृत्ती अधिकृत पोर्टलशी जोडलेल्या आहेत; अटी व तारखा तेथेच तपासा.')}
+                    {t('Every scholarship, exam, and career links directly to official sources.|हर छात्रवृत्ति, परीक्षा और करियर आधिकारिक स्रोतों से जुड़ा है।|प्रत्येक शिष्यवृत्ती, परीक्षा व करिअर अधिकृत स्रोतांशी जोडलेले आहे.')}
                   </p>
                 </section>
               </div>
@@ -881,7 +1001,9 @@ export default function App() {
             <>
               <PageHeader
                 lang={lang}
-                title="Discover yourself|खुद को पहचानें|स्वतःला ओळखा"
+                theme="assess"
+                eyebrow="Self-discovery|स्वयं-खोज|स्व-शोध"
+                title="Discover yourself|अपनी रुचि खोजें|स्वतःला ओळखा"
                 desc="Understand your interests, get explainable suggestions, and challenge career myths — no pressure.|अपनी रुचियों को समझें, पारदर्शी सुझाव पाएँ और करियर मिथकों को चुनौती दें।|आवडी ओळखा, पारदर्शक सूचना मिळवा आणि करिअरचे गैरसमज दूर करा."
               />
               {discoverTabs}
@@ -1032,6 +1154,8 @@ export default function App() {
             <>
               <PageHeader
                 lang={lang}
+                theme="assess"
+                eyebrow="Interactive assessment|इंटरैक्टिव आकलन|परस्परसंवादी चाचणी"
                 title="Discover your interests|अपनी रुचि खोजें|तुमच्या आवडी शोधा"
                 desc="A little self-discovery goes a long way.|अपने आप को जानें और आगे बढ़ें।|स्वतःला ओळखा आणि पुढे जा."
               />
@@ -1143,6 +1267,8 @@ export default function App() {
             <>
               <PageHeader
                 lang={lang}
+                theme="funding"
+                eyebrow="Scholarships & budget|छात्रवृत्ति और बजट|शिष्यवृत्ती व अंदाजपत्रक"
                 title="Make education affordable|पढ़ाई को किफायती बनाएँ|शिक्षण परवडणारे करा"
                 desc="Find funding opportunities and calculate your own budget.|आर्थिक मदद खोजें और अपना बजट बनाएँ।|आर्थिक मदत शोधा आणि स्वतःचे अंदाजपत्रक तयार करा."
               />
@@ -1227,6 +1353,8 @@ export default function App() {
             <>
               <PageHeader
                 lang={lang}
+                theme="assess"
+                eyebrow="Quick activity|झटपट गतिविधि|झटपट उपक्रम"
                 title="Myth or fact?|सच या मिथक?|सत्य की समज?"
                 desc="Challenge common career misconceptions.|करियर से जुड़ी गलतफहमियाँ दूर करें।|करिअरविषयीचे सामान्य गैरसमज दूर करा."
               />
@@ -1304,6 +1432,8 @@ export default function App() {
             <>
               <PageHeader
                 lang={lang}
+                theme="exams"
+                eyebrow="Admissions roadmap|प्रवेश रोडमैप|प्रवेश मार्ग"
                 title="Entrance & admissions|प्रवेश और परीक्षाएँ|प्रवेश आणि परीक्षा"
                 desc="Choose a course, check eligibility, then check the admission route.|कोर्स चुनें, पात्रता देखें, फिर प्रवेश मार्ग देखें।|अभ्यासक्रम निवडा, पात्रता तपासा, मग प्रवेश मार्ग पहा."
               />

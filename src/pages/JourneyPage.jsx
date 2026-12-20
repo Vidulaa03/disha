@@ -37,6 +37,8 @@ export default function JourneyPage({
     <>
       <PageHeader
         lang={lang}
+        theme="journey"
+        eyebrow="Your personal roadmap|आपका व्यक्तिगत रोडमैप|तुमचा वैयक्तिक मार्ग"
         title="My journey|मेरी यात्रा|माझा प्रवास"
         desc="Your editable roadmap: track goals, active career steps, and the 30-day starter plan.|आपका व्यक्तिगत रोडमैप: लक्ष्य, सक्रिय करियर कदम और 30-दिन की योजना ट्रॅक करें।|तुमचा वैयक्तिक मार्ग: उद्दिष्टे, सक्रिय करिअर टप्पे आणि 30 दिवसांची योजना ट्रॅक करा."
       />

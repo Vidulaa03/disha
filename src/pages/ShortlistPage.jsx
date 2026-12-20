@@ -28,6 +28,8 @@ export default function ShortlistPage({ lang, shortlist, onToggleSave, onNavigat
     <>
       <PageHeader
         lang={lang}
+        theme="shortlist"
+        eyebrow="Saved favourites|सहेजे गए विकल्प|जतन केलेले पर्याय"
         title="My shortlist|मेरी पसंदीदा सूची|माझी निवडलेली यादी"
         desc="Save careers, courses, scholarships, exams, and skills to compare at your own pace.|अपनी गति से तुलना करने के लिए करियर, कोर्स, छात्रवृत्ति, परीक्षाएँ और कौशल सहेजें।|आपल्या गतीने तुलना करण्यासाठी करिअर, अभ्यासक्रम, शिष्यवृत्ती, परीक्षा व कौशल्ये जतन करा."
       />

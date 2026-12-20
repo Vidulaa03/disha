@@ -8,6 +8,7 @@ import {
 } from '../data/careers/index.js';
 import { subjects as SUBJECT_LIST } from '../enhancements.js';
 import { PageHeader, Notice, Button, SaveButton } from '../components/ui.jsx';
+import { DomainIconSvg } from '../components/Illustrations.jsx';
 
 export default function ExplorePage({
   lang,
@@ -71,6 +72,8 @@ export default function ExplorePage({
     <>
       <PageHeader
         lang={lang}
+        theme="explore"
+        eyebrow="15 career families · A–O"
         title="Explore careers|करियर खोजें|करिअर शोधा"
         desc={`${ALL_CAREERS.length} specific professions across 15 career families — traditional, specialized, and emerging.`}
       />
@@ -206,10 +209,10 @@ export default function ExplorePage({
 
       <div className="career-grid">
         {filtered.slice(0, limit).map((c) => (
-          <article className="career-card" key={c.id}>
+          <article className={`career-card dom-${c.domain}`} key={c.id}>
             <div className="card-top">
               <div className={'domain-icon ' + c.domain} aria-hidden="true">
-                {CAREER_FAMILIES.find((f) => f.id === c.family)?.icon || '✦'}
+                <DomainIconSvg id={c.family || c.domain} size={22} />
               </div>
               <SaveButton saved={isSaved('career', c.id)} onToggle={() => onToggleSave('career', c.id)} lang={lang} />
             </div>

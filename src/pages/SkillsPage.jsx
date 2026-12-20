@@ -20,6 +20,8 @@ export default function SkillsPage({ lang, exploreTabs, isSaved, onToggleSave, o
     <>
       <PageHeader
         lang={lang}
+        theme="skills"
+        eyebrow="Learn for free|मुफ्त सीखें|मोफत शिका"
         title="Skills you can learn today|आज से सीखने के कौशल|आजपासून शिकण्याची कौशल्ये"
         desc="Explore free beginner-friendly learning paths connected to real careers.|वास्तविक करियर से जुड़े मुफ्त शुरुआती सीखने के साधन खोजें।|प्रत्यक्ष करिअरशी जोडलेली मोफत प्रारंभिक साधने शोधा."
       />

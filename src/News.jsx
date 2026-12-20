@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { tr, careers } from './data.js';
 import { NEWS_FIELDS_EXTENDED } from './data/catalog.js';
+import { PageBanner } from './components/ui.jsx';
 
 function matchCareersFromTitle(title) {
   const lower = String(title || '').toLowerCase();
@@ -90,14 +91,13 @@ export default function News({ lang, field, setField, onOpenCareer }) {
 
   return (
     <>
-      <div className="page-title">
-        <h1>{t('Career Pulse|करियर पल्स|करिअर पल्स')}</h1>
-        <p>
-          {t(
-            'Recent public developments across 10 career sectors — connected to pathways you can explore.|10 करियर क्षेत्रों के हालिया बदलाव — आपके रास्तों से जुड़े।|10 करिअर क्षेत्रांतील ताज्या घडामोडी — तुमच्या मार्गांशी जोडलेल्या.'
-          )}
-        </p>
-      </div>
+      <PageBanner
+        lang={lang}
+        theme="pulse"
+        eyebrow="10 career sectors · live feed|10 करियर क्षेत्र · लाइव समाचार|10 करिअर क्षेत्रे · थेट बातम्या"
+        title="Career Pulse|करियर पल्स|करिअर पल्स"
+        desc="Recent public developments across 10 career sectors — connected to pathways you can explore.|10 करियर क्षेत्रों के हालिया बदलाव — आपके रास्तों से जुड़े।|10 करिअर क्षेत्रांतील ताज्या घडामोडी — तुमच्या मार्गांशी जोडलेल्या."
+      />
 
       <div className="pills news-filter">
         {NEWS_FIELDS_EXTENDED.map(([k, n]) => (

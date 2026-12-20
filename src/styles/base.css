@@ -1,4 +1,4 @@
-/* Base resets, typography, accessibility helpers */
+/* Base typography & paper canvas — crisp, grounded, zero blur soup */
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -6,7 +6,7 @@
 html {
   font-family: var(--font-sans);
   color: var(--ink);
-  background: var(--bg);
+  background: var(--paper);
   line-height: 1.5;
   font-synthesis: none;
   -webkit-text-size-adjust: 100%;
@@ -15,7 +15,7 @@ html {
 body {
   margin: 0;
   min-width: 320px;
-  background: var(--bg);
+  background: var(--paper);
   color: var(--ink);
   overflow-x: clip;
 }
@@ -30,7 +30,7 @@ button {
 }
 
 button:disabled {
-  opacity: 0.48;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
@@ -40,7 +40,7 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 summary:focus-visible {
-  outline: 3px solid var(--brand-500);
+  outline: 3px solid var(--cobalt);
   outline-offset: 2px;
 }
 
@@ -49,43 +49,51 @@ main:focus {
 }
 
 a {
-  color: var(--brand-600);
+  color: var(--cobalt);
   font-weight: 700;
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
 }
 
 a:hover {
-  text-decoration: underline;
+  color: var(--violet);
 }
 
 h1, h2, h3, h4, p {
   margin: 0;
 }
 
+h1, h2, h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
+}
+
 h1 {
   font-size: var(--text-2xl);
-  line-height: 1.12;
-  letter-spacing: -0.04em;
-  color: var(--brand-900);
+  line-height: 1.02;
+  font-weight: 800;
+  color: var(--ink);
 }
 
 h2 {
   font-size: var(--text-lg);
-  line-height: 1.28;
-  letter-spacing: -0.025em;
+  line-height: 1.18;
+  font-weight: 800;
   color: var(--ink);
 }
 
 h3 {
   font-size: var(--text-md);
-  line-height: 1.32;
+  line-height: 1.24;
+  font-weight: 700;
   color: var(--ink);
 }
 
 p {
   font-size: var(--text-base);
-  line-height: 1.62;
-  color: var(--ink-muted);
+  line-height: 1.6;
+  color: var(--ink-secondary);
 }
 
 small {
@@ -108,53 +116,37 @@ small {
 .skip-link {
   position: fixed;
   top: -100px;
-  left: var(--sp-4);
+  left: 16px;
   z-index: var(--z-skip);
-  background: var(--brand-800);
-  color: #fff;
+  background: var(--ink);
+  color: var(--lime);
   padding: 10px 16px;
-  border-radius: var(--r-sm);
+  border-radius: var(--r-xs);
   font-weight: 700;
-  transition: top 0.15s ease;
-}
-
-.skip-link:focus {
-  top: var(--sp-3);
-  color: #fff;
   text-decoration: none;
 }
 
+.skip-link:focus {
+  top: 12px;
+}
+
+/* Subtle refined entrance — no gimmicky bouncing or floating blobs */
+@keyframes pageIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.page-enter {
+  animation: pageIn 0.2s ease-out both;
+}
+
 @media print {
-  .sidebar,
-  .topbar,
-  .bottom-nav,
-  .mobile-drawer,
-  .skip-link,
-  footer,
-  button,
-  .install-banner {
+  .sidebar, .topbar, .bottom-nav, .mobile-drawer, .skip-link, footer, button, .install-banner {
     display: none !important;
   }
-
-  .main-shell {
-    width: 100% !important;
-    margin: 0 !important;
-  }
-
-  main {
-    padding: 0 !important;
-    max-width: none !important;
-  }
-
-  .panel,
-  .week {
-    break-inside: avoid;
-    box-shadow: none !important;
-  }
-
-  body {
-    background: #fff;
-  }
+  .main-shell { width: 100% !important; margin: 0 !important; }
+  main { padding: 0 !important; max-width: none !important; }
+  body { background: #fff; }
 }
 
 @media (prefers-reduced-motion: reduce) {

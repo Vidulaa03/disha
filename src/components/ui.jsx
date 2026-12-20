@@ -1,5 +1,6 @@
 import React from 'react';
 import { tr, domains } from '../data.js';
+import { DomainIconSvg, BannerArt, EmptyIllustration } from './Illustrations.jsx';
 
 export function SkipLink({ lang }) {
   const label = tr('Skip to main content|मुख्य सामग्री पर जाएँ|मुख्य मजकुरावर जा', lang);
@@ -21,7 +22,24 @@ export function SkipLink({ lang }) {
   );
 }
 
-export function PageHeader({ title, desc, lang }) {
+export function PageBanner({ theme = 'explore', eyebrow, title, desc, lang, children }) {
+  return (
+    <header className={`page-banner theme-${theme}`}>
+      <div className="page-banner-copy">
+        {eyebrow && <span className="eyebrow">{tr(eyebrow, lang)}</span>}
+        <h1>{tr(title, lang)}</h1>
+        {desc && <p>{tr(desc, lang)}</p>}
+        {children}
+      </div>
+      <BannerArt variant={theme} />
+    </header>
+  );
+}
+
+export function PageHeader({ title, desc, lang, theme, eyebrow }) {
+  if (theme) {
+    return <PageBanner theme={theme} eyebrow={eyebrow} title={title} desc={desc} lang={lang} />;
+  }
   return (
     <header className="page-title">
       <h1>{tr(title, lang)}</h1>
@@ -65,10 +83,10 @@ export function Notice({ children }) {
   return <p className="notice">{children}</p>;
 }
 
-export function EmptyState({ icon, title, desc, action, lang }) {
+export function EmptyState({ icon, title, desc, action, lang, color, accent }) {
   return (
     <div className="panel empty">
-      {icon && <div className="large-icon" aria-hidden="true">{icon}</div>}
+      <EmptyIllustration color={color} accent={accent} />
       <h2>{tr(title, lang)}</h2>
       {desc && <p>{tr(desc, lang)}</p>}
       {action}
@@ -98,24 +116,25 @@ export function SaveButton({ saved, onToggle, lang }) {
 
 export function CareerCard({ career, rank, saved, onToggleSave, onOpen, lang }) {
   const t = (s) => tr(s, lang);
-  const d = domains.find((x) => x[0] === career.domain);
+  const d = domains.find((x) => x[0] === career.domain) || domains[0];
   return (
-    <article className="career-card">
+    <article className={`career-card dom-${career.domain}`}>
       <div className="card-top">
         <div className={'domain-icon ' + career.domain} aria-hidden="true">
-          {d[2]}
+          <DomainIconSvg id={career.family || career.domain} size={23} />
         </div>
         <SaveButton saved={saved} onToggle={() => onToggleSave(career.id)} lang={lang} />
       </div>
-      <small>
-        {t(d[1])}
-        {rank !== undefined ? ` · ${rank}/6` : ''}
-      </small>
+      <div className="result-badges">
+        <span className="badge">{t(d[1])}{rank !== undefined ? ` · ${rank}/6` : ''}</span>
+        {career.status === 'emerging' && <span className="badge info">Emerging</span>}
+        {career.isRegulated && <span className="badge warning">Licensed</span>}
+      </div>
       <h3>{t(career.name)}</h3>
       <p>{t(career.desc)}</p>
       <div className="course-label">{career.course}</div>
       <button type="button" className="text-button" onClick={() => onOpen(career)}>
-        {t('View roadmap|रोडमैप देखें|मार्ग पहा')} →
+        {t('View profile & pathway|प्रोफाइल और रास्ता देखें|प्रोफाइल व मार्ग पहा')} →
       </button>
     </article>
   );
