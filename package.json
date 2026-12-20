@@ -1,0 +1,25 @@
+{
+  "name": "disha",
+  "version": "2.0.0",
+  "description": "Mobile-first career guidance PWA",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/cache.mjs",
+    "preview": "vite preview",
+    "test": "node --test",
+    "test:ui": "npm run build && node scripts/smoke.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "fast-xml-parser": "^5.12.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.4"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0"
+  }
+}

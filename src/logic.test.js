@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {questions,aptitude,domains,careers,weeks} from './data.js';
+import {scoreInterests,scoreAptitude,recommend,feeRemaining} from './logic.js';
+test('balanced interest domains',()=>{for(const [id] of domains)assert.equal(questions.filter(q=>q[0]===id).length,2)});
+test('technology interest produces high tech match even without aptitude input',()=>{const a=Object.fromEntries(questions.map(([d],i)=>[i,d==='tech'?3:0]));assert.deepEqual(scoreInterests(a)[0],['tech',6]);assert.equal(recommend(a)[0].domain,'tech')});
+test('ties retained; no interests gives no ranked careers',()=>{assert.equal(recommend({}).length,0);const a=Object.fromEntries(questions.map((q,i)=>[i,3]));assert.equal(recommend(a).length,careers.length);assert.ok(recommend(a).every(c=>c.score===6))});
+test('correct aptitude answers score 2/2 in each category',()=>{const a=Object.fromEntries(aptitude.map((q,i)=>[i,q[3]]));assert.ok(Object.values(scoreAptitude(a)).every(([x,y])=>x===2&&y===2))});
+test('fee calculations never show negative costs',()=>{assert.equal(feeRemaining(60000,30000,10000),40000);assert.equal(feeRemaining(100,500,0),0);assert.equal(feeRemaining(-5,-1,15),15)});
+test('planner includes 15 tasks',()=>assert.equal(weeks.reduce((n,w)=>n+w[1].length,0),15));
