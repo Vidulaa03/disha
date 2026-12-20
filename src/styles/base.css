@@ -1,0 +1,166 @@
+/* Base resets, typography, accessibility helpers */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-sans);
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.5;
+  font-synthesis: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--bg);
+  color: var(--ink);
+  overflow-x: clip;
+}
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--brand-500);
+  outline-offset: 2px;
+}
+
+main:focus {
+  outline: none;
+}
+
+a {
+  color: var(--brand-600);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+h1, h2, h3, h4, p {
+  margin: 0;
+}
+
+h1 {
+  font-size: var(--text-2xl);
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+  color: var(--brand-900);
+}
+
+h2 {
+  font-size: var(--text-lg);
+  line-height: 1.28;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+h3 {
+  font-size: var(--text-md);
+  line-height: 1.32;
+  color: var(--ink);
+}
+
+p {
+  font-size: var(--text-base);
+  line-height: 1.62;
+  color: var(--ink-muted);
+}
+
+small {
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: var(--sp-4);
+  z-index: var(--z-skip);
+  background: var(--brand-800);
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: var(--r-sm);
+  font-weight: 700;
+  transition: top 0.15s ease;
+}
+
+.skip-link:focus {
+  top: var(--sp-3);
+  color: #fff;
+  text-decoration: none;
+}
+
+@media print {
+  .sidebar,
+  .topbar,
+  .bottom-nav,
+  .mobile-drawer,
+  .skip-link,
+  footer,
+  button,
+  .install-banner {
+    display: none !important;
+  }
+
+  .main-shell {
+    width: 100% !important;
+    margin: 0 !important;
+  }
+
+  main {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+
+  .panel,
+  .week {
+    break-inside: avoid;
+    box-shadow: none !important;
+  }
+
+  body {
+    background: #fff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -1,0 +1,104 @@
+/* Disha Design System — Tokens */
+:root {
+  /* Typography */
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", Arial, sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.84rem;
+  --text-base: 0.94rem;
+  --text-md: 1.05rem;
+  --text-lg: clamp(1.2rem, 2.2vw, 1.55rem);
+  --text-xl: clamp(1.65rem, 3.2vw, 2.35rem);
+  --text-2xl: clamp(1.9rem, 4vw, 3.25rem);
+
+  /* Brand & Accent Palette */
+  --brand-900: #2b1647;
+  --brand-800: #3d2163;
+  --brand-700: #4e2a84;
+  --brand-600: #6b42b3;
+  --brand-500: #7f58c7;
+  --brand-200: #d9c9f2;
+  --brand-100: #efe8fb;
+  --brand-50: #f7f3fd;
+
+  --accent-gold: #ffd98e;
+  --accent-gold-hover: #ffe5b0;
+  --accent-gold-ink: #38214f;
+  --accent-teal: #1d705c;
+  --accent-teal-bg: #def2eb;
+
+  /* Neutrals & Surfaces */
+  --bg: #faf7f1;
+  --surface: #fffefd;
+  --surface-subtle: #f4f0e8;
+  --surface-muted: #f2edf8;
+  --ink: #241f36;
+  --ink-secondary: #4e4661;
+  --ink-muted: #69627a;
+  --border: #e5dfec;
+  --border-strong: #cfc3e0;
+
+  /* Semantic Feedback */
+  --success: #226b42;
+  --success-bg: #e5f5ec;
+  --success-border: #b8e1c8;
+  --warning: #8a5612;
+  --warning-bg: #fff4df;
+  --warning-border: #f0d29c;
+  --danger: #9e2a3b;
+  --danger-bg: #fdecef;
+  --info: #235b8c;
+  --info-bg: #e8f2fc;
+
+  /* Domain Pastel Tints */
+  --dom-tech-bg: #e6ecff;
+  --dom-tech-ink: #2f429b;
+  --dom-finance-bg: #e2f3e8;
+  --dom-finance-ink: #256442;
+  --dom-creative-bg: #ffecd6;
+  --dom-creative-ink: #8c5218;
+  --dom-health-bg: #ffe5e9;
+  --dom-health-ink: #a2324c;
+  --dom-practical-bg: #eee5fd;
+  --dom-practical-ink: #5d35a3;
+  --dom-social-bg: #dff0f4;
+  --dom-social-ink: #1e6273;
+
+  /* Spacing */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  /* Radii */
+  --r-sm: 9px;
+  --r-md: 13px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+
+  /* Elevation */
+  --shadow-xs: 0 2px 8px rgba(42, 26, 70, 0.04);
+  --shadow-sm: 0 6px 20px rgba(42, 26, 70, 0.06);
+  --shadow-md: 0 12px 30px rgba(42, 26, 70, 0.11);
+
+  /* Focus */
+  --focus-ring: 0 0 0 3px rgba(127, 88, 199, 0.45);
+
+  /* Layout */
+  --sidebar-w: 252px;
+  --sidebar-w-md: 224px;
+  --topbar-h: 72px;
+  --topbar-h-sm: 60px;
+  --bottom-nav-h: 64px;
+  --content-max: 1240px;
+
+  /* Z-index */
+  --z-topbar: 20;
+  --z-drawer: 25;
+  --z-sidebar: 30;
+  --z-bottom-nav: 30;
+  --z-skip: 100;
+}

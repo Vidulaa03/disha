@@ -75,3 +75,11 @@ export const myths=[
 ['Changing career direction after Class 12 is possible.|12वीं के बाद करियर बदलना संभव है।|बारावीनंतर करिअरची दिशा बदलणे शक्य आहे.',true,'Many routes are flexible, but check the specific course prerequisites.|कई रास्ते लचीले हैं, लेकिन कोर्स की शर्तें देखें।|अनेक मार्ग लवचिक आहेत, पण अभ्यासक्रमाच्या अटी तपासा.']
 ];
 export const skillList=[['Computer basics|कंप्यूटर की मूल बातें|संगणकाची मूलतत्त्वे','Typing, email, safe internet use|टाइपिंग, ईमेल, सुरक्षित इंटरनेट|टायपिंग, ईमेल, सुरक्षित इंटरनेट'],['Excel & data|Excel और डेटा|Excel आणि डेटा','Tables, basic calculations, organising data|टेबल, गणना, डेटा व्यवस्थित करना|तक्ते, गणना, डेटा मांडणी'],['Communication|संचार|संवाद','Speaking, writing and presentations|बोलना, लिखना और प्रस्तुति|बोलणे, लेखन व सादरीकरण'],['Digital skills|डिजिटल कौशल|डिजिटल कौशल्ये','Online forms, searches, applications|ऑनलाइन फॉर्म, खोज, आवेदन|ऑनलाइन फॉर्म, शोध, अर्ज'],['Career skills|करियर कौशल|करिअर कौशल्ये','Resume, interviews, professional behaviour|रिज़्यूमे, इंटरव्यू, पेशेवर व्यवहार|रेझ्युमे, मुलाखत, व्यावसायिक वर्तन']];
+export const exams=[
+ ['jee-main','JEE Main','Engineering|इंजीनियरिंग|अभियांत्रिकी','https://jeemain.nta.nic.in/','engineering nta'],
+ ['mht-cet','MHT-CET','Applicable Maharashtra professional courses|महाराष्ट्र में लागू व्यावसायिक कोर्स|महाराष्ट्रातील लागू व्यावसायिक अभ्यासक्रम','https://cetcell.mahacet.org/','maharashtra cet'],
+ ['neet-ug','NEET-UG','Medical routes|चिकित्सा मार्ग|वैद्यकीय मार्ग','https://neet.nta.nic.in/','medical mbbs nta'],
+ ['ca-foundation','CA Foundation','Accounting routes; verify with ICAI|अकाउंटिंग मार्ग; ICAI से जाँचें|लेखांकन मार्ग; ICAI कडून तपासा',null,'accounting commerce icai'],
+ ['college-portfolio','College / portfolio','Design, media and course-specific routes|डिज़ाइन, मीडिया और कोर्स आधारित मार्ग|डिझाइन, मीडिया व अभ्यासक्रमानुसार मार्ग',null,'design media portfolio'],
+ ['iti-diploma','ITI / Diploma','Merit or trade-specific admission|मेरिट या ट्रेड आधारित प्रवेश|गुणवत्ता किंवा ट्रेडनुसार प्रवेश',null,'technical trade vocational diploma']
+].map(([id,name,desc,url,terms])=>({id,name,desc,url,terms}));

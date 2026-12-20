@@ -1,4 +1,4 @@
-import {careers,streams,scholarships,skillList,tr,domains} from './data.js';
+import {careers,streams,scholarships,skillList,exams,tr,domains} from './data.js';
 import {scoreInterests} from './logic.js';
 export const subjects=[
  ['math','Maths|गणित|गणित'],['computer','Computers|कंप्यूटर|संगणक'],['biology','Biology|जीवविज्ञान|जीवशास्त्र'],['physics','Physics|भौतिकी|भौतिकशास्त्र'],['business','Business & economics|व्यवसाय और अर्थशास्त्र|व्यवसाय व अर्थशास्त्र'],['art','Art & design|कला और डिज़ाइन|कला व डिझाइन'],['language','Languages|भाषाएँ|भाषा'],['society','Social studies|सामाजिक अध्ययन|समाजशास्त्र'],['workshop','Practical work|व्यावहारिक कार्य|प्रात्यक्षिक काम']
@@ -66,13 +66,12 @@ export const newsFields=[
  ['education','Education & careers|शिक्षा और करियर|शिक्षण व करिअर','education scholarships entrance examinations India'],
  ['technical','Engineering & skills|इंजीनियरिंग और कौशल|अभियांत्रिकी व कौशल्ये','engineering skills vocational training India']
 ];
-const examRows=[['JEE Main','Engineering|इंजीनियरिंग|अभियांत्रिकी','exams'],['NEET-UG','Medical|चिकित्सा|वैद्यकीय','exams'],['MHT-CET','Maharashtra courses|महाराष्ट्र कोर्स|महाराष्ट्र अभ्यासक्रम','exams'],['CA Foundation','Accountancy|लेखांकन|लेखांकन','exams'],['ITI / Diploma','Technical admission|तकनीकी प्रवेश|तांत्रिक प्रवेश','exams']];
 export function buildSearchIndex(){
  return [
  ...careers.map(c=>({id:c.id,type:'career',title:c.name,desc:c.desc,terms:[c.course,c.skills,c.entry,c.job,domains.find(d=>d[0]===c.domain)?.[1]].join(' '),target:'detail'})),
  ...streams.map(s=>({id:s.id,type:'pathway',title:s.name,desc:s.desc,terms:s.desc,target:'explore'})),
  ...scholarships.map(([name,id,desc,url],i)=>({id:'sch-'+i,type:'scholarship',title:name,desc,terms:desc+' funding fee scholarship '+id,target:'funding'})),
- ...examRows.map(([title,desc,target],i)=>({id:'ex-'+i,type:'exam',title,desc,terms:desc+' exam admission entrance',target})),
+ ...exams.map(e=>({id:e.id,type:'exam',title:e.name,desc:e.desc,terms:[e.desc,e.terms,'exam admission entrance'].join(' '),target:'exams'})),
  ...skillList.map(([title,desc],i)=>({id:'skill-'+i,type:'skill',title,desc,terms:desc,target:'skills'})),
  ...newsFields.map(([id,title,terms])=>({id:'news-'+id,type:'news',title,desc:'Latest field news|क्षेत्र की ताज़ा खबरें|क्षेत्रातील ताज्या बातम्या',terms:terms+' news updates',target:'news',field:id})),
  {id:'assessment',type:'tool',title:'Career assessment|करियर आकलन|करिअर चाचणी',desc:'Interest and basic aptitude practice|रुचि और कौशल अभ्यास|आवड व कौशल्य सराव',terms:'quiz test aptitude',target:'quiz'},
