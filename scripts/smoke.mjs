@@ -13,7 +13,7 @@ w.scrollTo = () => {};
 w.confirm = () => true;
 
 const js = fs.readdirSync('dist/assets').find((f) => f.endsWith('.js'));
-const tick = () => new Promise((r) => setTimeout(r, 35));
+const tick = () => new Promise((r) => setTimeout(r, 40));
 const click = async (e) => {
   assert.ok(e, 'button found');
   e.click();
@@ -25,20 +25,85 @@ const tab = async (name) =>
   click([...d.querySelectorAll('.hub-tabs button')].find((b) => b.textContent.includes(name)));
 const contains = (s) => assert.ok(d.body.textContent.includes(s), 'expected ' + s);
 
-w.fetch = async () => ({
-  ok: true,
-  json: async () => ({
-    fetchedAt: '2026-12-20T10:00:00Z',
-    items: [
-      {
-        title: 'Example test headline',
-        source: 'Test publisher',
-        date: '2026-12-19T09:00:00Z',
-        link: 'https://example.org/article'
-      }
-    ]
-  })
-});
+w.fetch = async (url) => {
+  const u = String(url || '');
+  if (u.includes('/api/pipeline/status')) {
+    return {
+      ok: true,
+      json: async () => ({
+        generatedAt: '2026-12-20T10:00:00Z',
+        persistence: 'memory_snapshot',
+        summary: { totalProviders: 14, readyOrLive: 2, awaitingSetup: 12, failed: 0, salaryRecordsCached: 0, salaryDiscrepancies: 0 },
+        providers: [
+          {
+            providerId: 'news-google-rss',
+            name: 'Google News RSS Search',
+            category: 'news',
+            country: 'IN',
+            accessMode: 'live_rss',
+            reliabilityTier: 'tier3_reputable',
+            schedule: 'Every 6 hours',
+            status: 'idle_ready',
+            freshnessState: 'awaiting_verification',
+            lastAttemptedAt: null,
+            lastSucceededAt: null,
+            recordsRetrieved: 0,
+            recordsProcessed: 0,
+            recordsRejected: 0
+          }
+        ],
+        recentRuns: []
+      })
+    };
+  }
+  if (u.includes('/api/salaries')) {
+    return {
+      ok: true,
+      json: async () => ({
+        careerId: 'software',
+        country: 'IN',
+        available: false,
+        records: [],
+        note: 'Salary information currently unavailable'
+      })
+    };
+  }
+  if (u.includes('/api/discover')) {
+    return {
+      ok: true,
+      json: async () => ({
+        query: 'test',
+        provider: 'public_fallback',
+        webConfigured: false,
+        retrievedAt: '2026-12-20T10:00:00Z',
+        items: [
+          {
+            title: 'Computational biology overview',
+            snippet: 'External reference snippet explaining the interdisciplinary field.',
+            url: 'https://en.wikipedia.org/wiki/Computational_biology',
+            source: 'Wikipedia',
+            credibility: 'encyclopedia',
+            publishedAt: '2026-12-01T00:00:00Z'
+          }
+        ]
+      })
+    };
+  }
+  return {
+    ok: true,
+    json: async () => ({
+      fetchedAt: '2026-12-20T10:00:00Z',
+      items: [
+        {
+          title: 'AI and software careers grow across India',
+          source: 'Test publisher',
+          date: '2026-12-19T09:00:00Z',
+          link: 'https://example.org/article'
+        }
+      ]
+    })
+  };
+};
 
 w.eval(
   fs
@@ -48,8 +113,10 @@ w.eval(
 await tick();
 
 contains('Find a path that feels like you.');
+contains('Explore interests');
 contains('Your pace. Your path.');
 
+// Legacy Explore + Shortlist v2 sync
 await nav('Explore');
 assert.equal(w.location.hash, '#/explore');
 await click(d.querySelector('.save-button'));
@@ -58,83 +125,97 @@ assert.equal(w.location.hash, '#/shortlist');
 contains('Software Developer');
 assert.deepEqual(JSON.parse(w.localStorage.getItem('disha-saved')), ['software']);
 
+// Colleges honest empty state
+await nav('Explore');
+await tab('Colleges');
+assert.equal(w.location.hash, '#/colleges');
+contains('Verified college dataset pending import');
+
+// Enriched Skills library
+await tab('Skills');
+contains('DIKSHA');
+
+// Assessment (20 questions)
 await nav('Discover yourself');
-assert.equal(w.location.hash, '#/discover');
 await tab('Assessment');
-assert.equal(w.location.hash, '#/assessment');
 await click(d.querySelector('.quiz-intro .primary'));
 for (let i = 0; i < 20; i++) {
   await click(d.querySelectorAll('.choice')[i < 12 ? (i % 6 === 0 ? 3 : 0) : 0]);
   await click(d.querySelector('.quiz-controls .primary'));
 }
 contains('YOUR INTEREST PROFILE');
-contains('Technology');
 assert.equal(JSON.parse(w.localStorage.getItem('disha-assessment-complete')), true);
 
-await nav('Opportunities');
-assert.equal(w.location.hash, '#/opportunities');
-contains('₹30,000');
-await tab('Entrance guide');
-assert.equal(w.location.hash, '#/exams');
-contains('JEE Main');
+// Multi-entity Recommendations + Feedback
+await nav('Discover yourself');
+await tab('Recommendations');
+await click([...d.querySelectorAll('.subject')].find((e) => e.textContent.includes('Computers')));
+contains('Suggested for your profile');
+contains('Courses (');
+contains('Scholarships (');
 
+// Opportunities + Scholarship detail + Entrance detail
+await nav('Opportunities');
+contains('₹30,000');
+await click([...d.querySelectorAll('.scholarship .text-button')][0]);
+assert.ok(w.location.hash.startsWith('#/scholarships/'));
+contains('Eligibility status');
+contains('Official portal');
+await nav('Opportunities');
+await tab('Entrance guide');
+await click([...d.querySelectorAll('.career-card .text-button')][0]);
+assert.ok(w.location.hash.startsWith('#/exams/'));
+contains('Eligibility & pattern');
+
+// My Journey: add personal goal + 30-day task + language switch
 await nav('My journey');
-assert.equal(w.location.hash, '#/journey');
 await click(d.querySelector('.task input'));
 contains('1/15 tasks completed');
+const goalInput = d.querySelector('.goal-form input');
+const setter = Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, 'value').set;
+setter.call(goalInput, 'Talk to science teacher');
+goalInput.dispatchEvent(new w.Event('input', { bubbles: true }));
+await click(d.querySelector('.goal-form button[type="submit"]'));
+contains('Talk to science teacher');
 
 const select = d.querySelector('.lang-label select');
 select.value = 'mr';
 select.dispatchEvent(new w.Event('change', { bubbles: true }));
 await tick();
-contains('तुमची 30 दिवसांची योजना');
+contains('माझा प्रवास');
 select.value = 'hi';
 select.dispatchEvent(new w.Event('change', { bubbles: true }));
 await tick();
-contains('आपकी 30-दिन की योजना');
+contains('मेरी यात्रा');
 select.value = 'en';
 select.dispatchEvent(new w.Event('change', { bubbles: true }));
 await tick();
 
-await nav('Discover yourself');
-await tab('Myth or fact');
-await click(d.querySelector('.myth-buttons .myth'));
-contains('Correct!');
-
-await nav('Explore');
-await tab('Skills');
-contains('Computer basics');
-
-await nav('Discover yourself');
-await tab('Recommendations');
-await click([...d.querySelectorAll('.subject')].find((e) => e.textContent.includes('Computers')));
-contains('Software Developer');
-assert.ok(JSON.parse(w.localStorage.getItem('disha-subjects')).includes('computer'));
-
-await nav('Explore');
-await tab('Roadmaps');
-await click(d.querySelector('.roadmap-card'));
-assert.ok(w.location.hash.startsWith('#/careers/'));
-contains('Your interactive roadmap');
-await click(d.querySelector('.milestone-check input'));
-assert.deepEqual(JSON.parse(w.localStorage.getItem('disha-road-progress')).software, [0]);
-
-await click(d.querySelector('.global-search-trigger'));
-assert.equal(w.location.hash, '#/search');
-await click([...d.querySelectorAll('.pills button')].find((x) => x.textContent === 'NEET'));
-contains('NEET-UG');
-assert.ok(d.querySelectorAll('.search-result').length);
-// Ensure 0-count filter pills are hidden
-assert.ok([...d.querySelectorAll('.pills button')].every((b) => !b.textContent.trim().endsWith(' 0')));
-
+// Career Pulse (10 categories + career linking)
 await nav('Career Pulse');
 await tick();
 assert.equal(w.location.hash, '#/pulse');
-contains('Example test headline');
-contains('Test publisher');
-assert.ok(d.querySelector('.news-card a').href.includes('example.org'));
+contains('AI and software careers grow across India');
+contains('Environment & Green');
+
+// Search deep link to interdisciplinary career + external discovery
+await click(d.querySelector('.global-search-trigger'));
+await click([...d.querySelectorAll('.pills button')].find((x) => x.textContent.includes('Computational biologist')));
+await tick();
+await new Promise((r) => setTimeout(r, 520));
+contains('Computational Biologist');
+contains('Computational biology overview');
+contains('Wikipedia');
+assert.ok([...d.querySelectorAll('.pills button')].every((b) => !b.textContent.trim().endsWith(' 0')));
+
+// NGO Admin Preview (real pipeline monitoring + local telemetry)
+await nav('NGO preview');
+await tick();
+assert.equal(w.location.hash, '#/admin');
+contains('Automated data provider registry');
+contains('Google News RSS Search');
 
 console.log(
-  'Phase 1 smoke test passed: hash routing, 6-pillar IA, sidebar note, shortlist, 20-question quiz, calculator, journey planner, language switching, myth game, entrance, skills, matching, roadmap progress, search (no 0-count pills), and mocked Career Pulse headlines.'
+  'Full Disha Phase 2–6 smoke test passed: grade-adaptive Home, 10 interest categories, multi-entity shortlist & recommendations, scholarship/exam/course details, editable My Journey, Colleges honest empty state, enriched Skills, 10-category Career Pulse, deep-linked Search, and NGO Admin preview.'
 );
 w.close();

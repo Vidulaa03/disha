@@ -241,18 +241,23 @@
   color: var(--brand-700);
 }
 
-/* Search Box — fixes inner input focus outline clipping */
+/* Search Box — prominent, clean :focus-within ring */
 .search-box {
   background: var(--surface);
-  border: 1.5px solid var(--border-strong);
-  border-radius: var(--r-md);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--r-lg);
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 14px;
+  gap: 12px;
+  padding: 6px 18px;
   color: var(--brand-600);
-  font-size: 1.4rem;
+  font-size: 1.55rem;
+  box-shadow: var(--shadow-xs);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.search-box:hover {
+  border-color: var(--brand-500);
 }
 
 .search-box:focus-within {
@@ -263,11 +268,15 @@
 .search-box input {
   background: transparent;
   border: 0;
-  padding: 11px 0;
+  padding: 13px 0;
   min-width: 0;
   width: 100%;
-  font-size: 0.96rem;
+  font-size: 1.02rem;
   color: var(--ink);
+}
+
+.search-box input::placeholder {
+  color: var(--ink-muted);
 }
 
 .search-box input:focus-visible {
@@ -275,7 +284,14 @@
 }
 
 .global-large {
-  min-height: 58px;
+  min-height: 68px;
+  padding: 8px 20px;
+  border-color: var(--brand-200);
+  box-shadow: var(--shadow-sm);
+}
+
+.global-large input {
+  font-size: 1.08rem;
 }
 
 /* Pills / Filter chips */

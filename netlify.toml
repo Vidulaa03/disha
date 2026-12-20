@@ -7,3 +7,23 @@
   from = "/api/news"
   to = "/.netlify/functions/news"
   status = 200
+[[redirects]]
+  from = "/api/search"
+  to = "/.netlify/functions/search"
+  status = 200
+[[redirects]]
+  from = "/api/discover"
+  to = "/.netlify/functions/discover"
+  status = 200
+[[redirects]]
+  from = "/api/pipeline/status"
+  to = "/.netlify/functions/pipeline-status"
+  status = 200
+[[redirects]]
+  from = "/api/pipeline/run"
+  to = "/.netlify/functions/pipeline-status"
+  status = 200
+[[redirects]]
+  from = "/api/salaries"
+  to = "/.netlify/functions/salaries"
+  status = 200

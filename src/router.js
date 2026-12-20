@@ -4,6 +4,7 @@ const ALIASES = {
   '/': 'home',
   '/home': 'home',
   '/explore': 'explore',
+  '/colleges': 'colleges',
   '/discover': 'discover',
   '/assessment': 'quiz',
   '/quiz': 'quiz',
@@ -22,12 +23,14 @@ const ALIASES = {
   '/saved': 'saved',
   '/myth-or-fact': 'myth',
   '/myth': 'myth',
-  '/search': 'search'
+  '/search': 'search',
+  '/admin': 'admin'
 };
 
 const CANONICAL = {
   home: '/',
   explore: '/explore',
+  colleges: '/colleges',
   discover: '/discover',
   quiz: '/assessment',
   recommend: '/recommendations',
@@ -39,7 +42,8 @@ const CANONICAL = {
   news: '/pulse',
   saved: '/shortlist',
   myth: '/myth-or-fact',
-  search: '/search'
+  search: '/search',
+  admin: '/admin'
 };
 
 export function parseRoute(hash = '') {
@@ -49,9 +53,17 @@ export function parseRoute(hash = '') {
   const trimmed = path.length > 1 ? path.replace(/\/+$/, '') : path;
   const query = Object.fromEntries(new URLSearchParams(queryPart).entries());
 
-  if (trimmed.startsWith('/careers/')) {
-    const id = decodeURIComponent(trimmed.slice('/careers/'.length));
-    if (id) return { name: 'detail', params: { id }, query };
+  const detailPrefixes = [
+    ['/careers/', 'detail'],
+    ['/courses/', 'course-detail'],
+    ['/scholarships/', 'scholarship-detail'],
+    ['/exams/', 'exam-detail']
+  ];
+  for (const [prefix, routeName] of detailPrefixes) {
+    if (trimmed.startsWith(prefix)) {
+      const id = decodeURIComponent(trimmed.slice(prefix.length));
+      if (id) return { name: routeName, params: { id }, query };
+    }
   }
 
   const name = Object.hasOwn(ALIASES, trimmed) ? ALIASES[trimmed] : 'home';
@@ -59,10 +71,13 @@ export function parseRoute(hash = '') {
 }
 
 export function buildHash(name, params = {}, query = {}) {
-  const basePath =
-    name === 'detail' && params.id
-      ? '/careers/' + encodeURIComponent(params.id)
-      : CANONICAL[name] || '/';
+  let basePath = CANONICAL[name] || '/';
+  if (name === 'detail' && params.id) basePath = '/careers/' + encodeURIComponent(params.id);
+  if (name === 'course-detail' && params.id) basePath = '/courses/' + encodeURIComponent(params.id);
+  if (name === 'scholarship-detail' && params.id)
+    basePath = '/scholarships/' + encodeURIComponent(params.id);
+  if (name === 'exam-detail' && params.id) basePath = '/exams/' + encodeURIComponent(params.id);
+
   const qs = new URLSearchParams(
     Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== '')
   ).toString();
@@ -70,17 +85,21 @@ export function buildHash(name, params = {}, query = {}) {
 }
 
 export function navGroupForRoute(name) {
-  if (name === 'detail' || name === 'roadmaps' || name === 'skills') return 'explore';
-  if (name === 'quiz' || name === 'recommend' || name === 'myth') return 'discover';
-  if (name === 'exams') return 'funding';
+  if (['detail', 'course-detail', 'roadmaps', 'skills', 'colleges'].includes(name)) return 'explore';
+  if (['quiz', 'recommend', 'myth'].includes(name)) return 'discover';
+  if (['exams', 'exam-detail', 'scholarship-detail'].includes(name)) return 'funding';
   return name;
 }
 
-export function routeTitle(name, t, careerName) {
+export function routeTitle(name, t, itemName) {
   const labels = {
     home: 'Disha — Discover your future',
     explore: 'Explore careers|करियर खोजें|करिअर शोधा',
-    detail: careerName || 'Career roadmap|करियर रोडमैप|करिअर मार्ग',
+    colleges: 'Colleges|कॉलेज|महाविद्यालये',
+    detail: itemName || 'Career roadmap|करियर रोडमैप|करिअर मार्ग',
+    'course-detail': itemName || 'Course details|कोर्स विवरण|अभ्यासक्रम तपशील',
+    'scholarship-detail': itemName || 'Scholarship details|छात्रवृत्ति विवरण|शिष्यवृत्ती तपशील',
+    'exam-detail': itemName || 'Exam details|परीक्षा विवरण|परीक्षा तपशील',
     discover: 'Discover yourself|खुद को पहचानें|स्वतःला ओळखा',
     quiz: 'Interest assessment|रुचि आकलन|आवड चाचणी',
     recommend: 'Recommendations|करियर सुझाव|करिअर सूचना',
@@ -92,7 +111,8 @@ export function routeTitle(name, t, careerName) {
     news: 'Career Pulse|करियर पल्स|करिअर पल्स',
     saved: 'Shortlist|पसंदीदा|निवड',
     myth: 'Myth or fact|सच या मिथक|सत्य की समज',
-    search: 'Search|खोजें|शोधा'
+    search: 'Search|खोजें|शोधा',
+    admin: 'NGO Admin Preview|NGO एडमिन प्रीव्यू|NGO ॲडमिन प्रीव्ह्यू'
   };
   if (name === 'home') return labels.home;
   return `${t(labels[name] || labels.home)} · Disha`;

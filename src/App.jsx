@@ -6,16 +6,25 @@ import {
   careers,
   questions,
   aptitude,
-  scholarships,
-  weeks,
-  myths,
-  skillList,
-  exams
+  weeks
 } from './data.js';
+import {
+  ALL_CAREERS,
+  CAREER_BY_ID
+} from './data/careers/index.js';
+import {
+  gradeTier,
+  GRADE_GUIDANCE,
+  INTEREST_CATEGORIES,
+  COURSES,
+  SCHOLARSHIPS_RICH,
+  EXAMS_RICH,
+  MYTHS_RICH
+} from './data/catalog.js';
 import { scoreInterests, scoreAptitude, recommend, feeRemaining } from './logic.js';
-import { DiscoverySearch, MatchPanel, RoadmapDirectory, InteractiveRoadmap } from './Discovery.jsx';
+import { buildRecommendations, evaluateScholarshipEligibility } from './engine/recommend.js';
+import { RoadmapDirectory } from './Discovery.jsx';
 import News from './News.jsx';
-import { profileMatches } from './enhancements.js';
 import { parseRoute, buildHash, navGroupForRoute, routeTitle } from './router.js';
 import {
   SkipLink,
@@ -24,9 +33,22 @@ import {
   Button,
   ProgressBar,
   Notice,
-  EmptyState,
   CareerCard
 } from './components/ui.jsx';
+import {
+  CareerDetailPage,
+  CourseDetailPage,
+  ScholarshipDetailPage,
+  ExamDetailPage,
+  CollegesPage
+} from './pages/DetailPages.jsx';
+import ExplorePage from './pages/ExplorePage.jsx';
+import SkillsPage from './pages/SkillsPage.jsx';
+import RecommendationsPage from './pages/RecommendationsPage.jsx';
+import SearchPage from './pages/SearchPage.jsx';
+import JourneyPage from './pages/JourneyPage.jsx';
+import ShortlistPage from './pages/ShortlistPage.jsx';
+import AdminPage from './pages/AdminPage.jsx';
 import heroImage from './assets/students.webp';
 
 const PRIMARY_NAV = [
@@ -48,23 +70,27 @@ const MOBILE_NAV = [
 
 const SECONDARY_NAV = [
   ['saved', '♡', 'Shortlist|पसंदीदा|निवड'],
-  ['quiz', '✦', 'Assessment|आकलन|चाचणी'],
-  ['recommend', '↗', 'Recommendations|सुझाव|सूचना'],
-  ['roadmaps', '↝', 'Roadmaps|रोडमैप|मार्ग'],
-  ['exams', '↗', 'Entrance guide|प्रवेश गाइड|प्रवेश मार्गदर्शक'],
-  ['skills', '⌘', 'Skills|कौशल|कौशल्ये'],
-  ['myth', '?', 'Myth or fact|सच या मिथक|सत्य की समज']
+  ['admin', '▦', 'NGO preview|NGO प्रीव्यू|NGO प्रीव्ह्यू']
 ];
 
 const MOBILE_DRAWER_NAV = [
   ['news', '◉', 'Career Pulse|करियर पल्स|करिअर पल्स'],
-  ...SECONDARY_NAV
+  ['saved', '♡', 'Shortlist|पसंदीदा|निवड'],
+  ['quiz', '✦', 'Assessment|आकलन|चाचणी'],
+  ['recommend', '↗', 'Recommendations|सुझाव|सूचना'],
+  ['roadmaps', '↝', 'Roadmaps|रोडमैप|मार्ग'],
+  ['colleges', '⌂', 'Colleges|कॉलेज|महाविद्यालये'],
+  ['exams', '↗', 'Entrance guide|प्रवेश गाइड|प्रवेश मार्गदर्शक'],
+  ['skills', '⌘', 'Skills|कौशल|कौशल्ये'],
+  ['myth', '?', 'Myth or fact|सच या मिथक|सत्य की समज'],
+  ['admin', '▦', 'NGO preview|NGO प्रीव्यू|NGO प्रीव्ह्यू']
 ];
 
 function useLocal(key, initial) {
   const [v, set] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('disha-' + key)) ?? initial;
+      const raw = localStorage.getItem('disha-' + key);
+      return raw === null ? initial : JSON.parse(raw);
     } catch {
       return initial;
     }
@@ -75,6 +101,19 @@ function useLocal(key, initial) {
     } catch {}
   }, [v, key]);
   return [v, set];
+}
+
+function loadInitialShortlist() {
+  try {
+    const v2 = JSON.parse(localStorage.getItem('disha-shortlist-v2'));
+    if (v2 && Array.isArray(v2.career)) return v2;
+    // Preserve legacy v1 shortlist cleanly
+    const legacy = JSON.parse(localStorage.getItem('disha-saved'));
+    if (Array.isArray(legacy)) {
+      return { career: legacy, course: [], scholarship: [], exam: [], skill: [] };
+    }
+  } catch {}
+  return { career: [], course: [], scholarship: [], exam: [], skill: [] };
 }
 
 const currency = (n) =>
@@ -90,45 +129,121 @@ export default function App() {
 
   const [route, setRoute] = useState(() => parseRoute(window.location.hash));
   const [filter, setFilter] = useState(() => route.query.pathway || 'all');
+  const [domainFilter, setDomainFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [detailFrom, setDetailFrom] = useState('explore');
-  const [saved, setSaved] = useLocal('saved', []);
+
+  const [shortlist, setShortlist] = useState(loadInitialShortlist);
   const [checks, setChecks] = useLocal('checks', []);
   const [grade, setGrade] = useLocal('grade', '10');
   const [plan, setPlan] = useLocal('plan', ['', '', '']);
+  const [goals, setGoals] = useLocal('goals', []);
+  const [recentViewed, setRecentViewed] = useLocal('recent-careers', []);
+  const [recentSearches, setRecentSearches] = useLocal('recent-searches', []);
   const [answers, setAnswers] = useLocal('interests', {});
   const [apt, setApt] = useLocal('aptitude', {});
   const [result, setResult] = useLocal('assessment-complete', false);
+  const [mythIndex, setMythIndex] = useLocal('myth-index', 0);
+  const [mythAnswers, setMythAnswers] = useLocal('myth-answers', {});
+  const [selectedSubjects, setSelectedSubjects] = useLocal('subjects', []);
+  const [learningMode, setLearningMode] = useLocal('learning-mode', 'any');
+  const [stateCode, setStateCode] = useLocal('state-code', '');
+  const [gender, setGender] = useLocal('gender', 'unspecified');
+  const [roadProgress, setRoadProgress] = useLocal('road-progress', {});
+  const [recFeedback, setRecFeedback] = useLocal('rec-feedback', {});
+  const [evalEvents, setEvalEvents] = useLocal('rec-events', []);
+
   const [stage, setStage] = useState('intro');
   const [step, setStep] = useState(0);
   const [fund, setFund] = useState('all');
   const [fee, setFee] = useState('60000');
   const [aid, setAid] = useState('30000');
   const [other, setOther] = useState('0');
-  const [mythIndex, setMythIndex] = useState(0);
-  const [mythAnswers, setMythAnswers] = useState({});
   const [install, setInstall] = useState(null);
   const [showInstall, setShowInstall] = useState(false);
   const [drawer, setDrawer] = useState(false);
-  const [compare, setCompare] = useState(false);
   const [globalQuery, setGlobalQuery] = useState(() => route.query.q || '');
   const [newsField, setNewsField] = useState(() => route.query.field || 'tech');
-  const [selectedSubjects, setSelectedSubjects] = useLocal('subjects', []);
-  const [learningMode, setLearningMode] = useLocal('learning-mode', 'any');
-  const [roadProgress, setRoadProgress] = useLocal('road-progress', {});
+  const [miniMythPick, setMiniMythPick] = useState(null);
+
   const mainRef = useRef(null);
   const isFirstRender = useRef(true);
 
-  const page = route.name;
-  const detail = page === 'detail' ? careers.find((c) => c.id === route.params.id) || null : null;
-  const activeNav = navGroupForRoute(page);
+  useEffect(() => {
+    try {
+      localStorage.setItem('disha-shortlist-v2', JSON.stringify(shortlist));
+      // Keep legacy key synced for compatibility
+      localStorage.setItem('disha-saved', JSON.stringify(shortlist.career));
+    } catch {}
+  }, [shortlist]);
 
-  const matches = profileMatches(answers, result, selectedSubjects, learningMode);
+  const page = route.name;
+  const activeNav = navGroupForRoute(page);
+  const tier = gradeTier(grade);
+
+  const detail = page === 'detail' ? CAREER_BY_ID[route.params.id] || null : null;
+  const courseDetail =
+    page === 'course-detail' ? COURSES.find((c) => c.id === route.params.id) || null : null;
+  const scholarshipDetail =
+    page === 'scholarship-detail'
+      ? SCHOLARSHIPS_RICH.find((s) => s.id === route.params.id) || null
+      : null;
+  const examDetail =
+    page === 'exam-detail' ? EXAMS_RICH.find((e) => e.id === route.params.id) || null : null;
+
+  const totalSavedCount =
+    shortlist.career.length +
+    shortlist.course.length +
+    shortlist.scholarship.length +
+    shortlist.exam.length +
+    shortlist.skill.length;
+
+  const profile = {
+    answers,
+    completed: result,
+    subjects: selectedSubjects,
+    mode: learningMode,
+    grade,
+    stateCode,
+    gender,
+    savedCareers: shortlist.career
+  };
+
+  const recs = buildRecommendations(profile, recFeedback);
   const totalTasks = weeks.reduce((n, w) => n + w[1].length, 0);
   const progress = Math.round((checks.length / totalTasks) * 100);
   const remaining = feeRemaining(fee, aid, other);
   const candidates = recommend(answers);
   const topScore = candidates[0]?.score;
+  const activeRoadmapsCount = ALL_CAREERS.filter((c) => (roadProgress[c.id] || []).length > 0).length;
+
+  const logEvent = useCallback((entityType, entityId, eventType) => {
+    setEvalEvents((prev) =>
+      [...prev.slice(-199), { entityType, entityId, eventType, at: new Date().toISOString() }]
+    );
+  }, []);
+
+  const isSaved = (type, id) => (shortlist[type] || []).includes(id);
+
+  const toggleSave = (type, id) => {
+    setShortlist((prev) => {
+      const list = prev[type] || [];
+      const exists = list.includes(id);
+      if (!exists) logEvent(type, id, 'save');
+      return { ...prev, [type]: exists ? list.filter((x) => x !== id) : [...list, id] };
+    });
+  };
+
+  const handleFeedback = (entityType, id, value) => {
+    const key = `${entityType}:${id}`;
+    setRecFeedback((prev) => {
+      const next = { ...prev };
+      if (!value) delete next[key];
+      else next[key] = value;
+      return next;
+    });
+    if (value) logEvent(entityType, id, value);
+  };
 
   const navigate = useCallback((name, params = {}, query = {}) => {
     const hash = buildHash(name, params, query);
@@ -145,15 +260,9 @@ export default function App() {
     const onHashChange = () => {
       const next = parseRoute(window.location.hash);
       setRoute(next);
-      if (next.name === 'explore' && next.query.pathway) {
-        setFilter(next.query.pathway);
-      }
-      if (next.name === 'news' && next.query.field) {
-        setNewsField(next.query.field);
-      }
-      if (next.name === 'search' && next.query.q !== undefined) {
-        setGlobalQuery(next.query.q);
-      }
+      if (next.name === 'explore' && next.query.pathway) setFilter(next.query.pathway);
+      if (next.name === 'news' && next.query.field) setNewsField(next.query.field);
+      if (next.name === 'search' && next.query.q !== undefined) setGlobalQuery(next.query.q);
       setDrawer(false);
     };
     window.addEventListener('hashchange', onHashChange);
@@ -162,18 +271,31 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = routeTitle(page, t, detail ? t(detail.name) : undefined);
-  }, [lang, page, detail]);
+    const itemName = detail
+      ? t(detail.name)
+      : courseDetail
+      ? courseDetail.name
+      : scholarshipDetail
+      ? scholarshipDetail.name
+      : examDetail
+      ? examDetail.name
+      : undefined;
+    document.title = routeTitle(page, t, itemName);
+  }, [lang, page, detail, courseDetail, scholarshipDetail, examDetail]);
 
   useEffect(() => {
     if (isFirstRender.current) {
       isFirstRender.current = false;
       return;
     }
-    if (mainRef.current) {
-      mainRef.current.focus({ preventScroll: true });
-    }
+    if (mainRef.current) mainRef.current.focus({ preventScroll: true });
   }, [page, route.params.id]);
+
+  useEffect(() => {
+    if (detail) {
+      setRecentViewed((prev) => [detail.id, ...prev.filter((id) => id !== detail.id)].slice(0, 4));
+    }
+  }, [detail?.id]);
 
   useEffect(() => {
     const handler = (e) => {
@@ -186,37 +308,48 @@ export default function App() {
 
   const openCareer = (c) => {
     if (page !== 'detail') setDetailFrom(page);
+    logEvent('career', c.id, 'click');
     navigate('detail', { id: c.id });
   };
 
   const openResult = (r) => {
     if (r.type === 'career') {
-      const c = careers.find((x) => x.id === r.id);
+      const c = CAREER_BY_ID[r.id];
       if (c) openCareer(c);
       return;
     }
-    if (r.type === 'pathway') {
-      setFilter(r.id);
-      setSearch('');
-      navigate('explore', {}, { pathway: r.id });
-      return;
+    if (r.target) {
+      if (r.query?.pathway) {
+        setFilter(r.query.pathway);
+        setSearch('');
+      }
+      if (r.query?.field) setNewsField(r.query.field);
+      navigate(r.target, r.params || {}, r.query || {});
     }
-    if (r.field) {
-      setNewsField(r.field);
-      navigate('news', {}, { field: r.field });
-      return;
-    }
-    navigate(r.target);
   };
 
-  const save = (id) =>
-    setSaved((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const saveRecentSearch = (term) => {
+    setRecentSearches((prev) => [term, ...prev.filter((x) => x.toLowerCase() !== term.toLowerCase())].slice(0, 6));
+  };
 
   const toggleRoad = (id, i) =>
     setRoadProgress((p) => {
       const list = p[id] || [];
       return { ...p, [id]: list.includes(i) ? list.filter((n) => n !== i) : [...list, i] };
     });
+
+  const addGoal = (title, type = 'custom', entityId = null) => {
+    setGoals((prev) => [
+      { id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, title, type, entityId, done: false },
+      ...prev
+    ]);
+    if (page !== 'plan') navigate('plan');
+  };
+
+  const toggleGoalDone = (id) =>
+    setGoals((prev) => prev.map((g) => (g.id === id ? { ...g, done: !g.done } : g)));
+
+  const deleteGoal = (id) => setGoals((prev) => prev.filter((g) => g.id !== id));
 
   const begin = () => {
     const hasProgress = result || Object.keys(answers).length > 0 || Object.keys(apt).length > 0;
@@ -297,6 +430,7 @@ export default function App() {
           onClick={() => {
             if (id === 'explore') {
               setFilter('all');
+              setDomainFilter('all');
               setSearch('');
             }
             navigate(id);
@@ -306,7 +440,7 @@ export default function App() {
             {icon}
           </span>
           <span>{t(label)}</span>
-          {id === 'saved' && saved.length > 0 && <span className="nav-count">{saved.length}</span>}
+          {id === 'saved' && totalSavedCount > 0 && <span className="nav-count">{totalSavedCount}</span>}
         </button>
       );
     });
@@ -314,6 +448,7 @@ export default function App() {
   const filteredCareers = careers.filter(
     (c) =>
       (filter === 'all' || c.streams.includes(filter)) &&
+      (domainFilter === 'all' || c.domain === domainFilter) &&
       [c.name, c.course, c.skills, c.desc]
         .join(' ')
         .toLowerCase()
@@ -325,7 +460,8 @@ export default function App() {
       {[
         ['explore', 'Careers|करियर|करिअर'],
         ['roadmaps', 'Roadmaps|रोडमैप|मार्ग'],
-        ['skills', 'Skills|कौशल|कौशल्ये']
+        ['skills', 'Skills|कौशल|कौशल्ये'],
+        ['colleges', 'Colleges|कॉलेज|महाविद्यालये']
       ].map(([id, lbl]) => (
         <button
           type="button"
@@ -391,9 +527,12 @@ export default function App() {
         )
       )
     ) {
-      setSaved([]);
+      setShortlist({ career: [], course: [], scholarship: [], exam: [], skill: [] });
       setChecks([]);
       setPlan(['', '', '']);
+      setGoals([]);
+      setRecentViewed([]);
+      setRecentSearches([]);
       setAnswers({});
       setApt({});
       setResult(false);
@@ -404,10 +543,24 @@ export default function App() {
       setMythIndex(0);
       setSelectedSubjects([]);
       setLearningMode('any');
+      setStateCode('');
+      setGender('unspecified');
       setRoadProgress({});
+      setRecFeedback({});
+      setEvalEvents([]);
       navigate('home');
     }
   };
+
+  const hasContinueData =
+    recentViewed.length > 0 ||
+    totalSavedCount > 0 ||
+    goals.length > 0 ||
+    activeRoadmapsCount > 0 ||
+    (!result && Object.keys(answers).length > 0);
+
+  const homeMyth = MYTHS_RICH[0];
+  const safeMythIndex = Math.min(mythIndex, MYTHS_RICH.length - 1);
 
   return (
     <div className="app">
@@ -415,9 +568,7 @@ export default function App() {
 
       <aside className="sidebar">
         <button type="button" className="brand" onClick={() => navigate('home')}>
-          <span className="logo" aria-hidden="true">
-            ↗
-          </span>
+          <span className="logo" aria-hidden="true">↗</span>
           <span>
             disha<span className="brand-dot">.</span>
             <small>{t('Discover your future|अपना भविष्य खोजें|तुमचे भविष्य शोधा')}</small>
@@ -427,14 +578,12 @@ export default function App() {
         <nav aria-label={t('Primary navigation|मुख्य नेविगेशन|मुख्य नेव्हिगेशन')}>
           {renderNav(PRIMARY_NAV, true)}
           <hr />
-          {renderNav([SECONDARY_NAV[0]], false)}
+          {renderNav(SECONDARY_NAV, false)}
         </nav>
 
         <div className="side-bottom">
           <div className="side-note">
-            <strong>
-              {t('Your pace. Your path.|आपकी गति। आपका रास्ता।|तुमची गती. तुमचा मार्ग.')}
-            </strong>
+            <strong>{t('Your pace. Your path.|आपकी गति। आपका रास्ता।|तुमची गती. तुमचा मार्ग.')}</strong>
             <p>
               {t(
                 'Free career guidance. No account needed.|मुफ्त करियर मार्गदर्शन। अकाउंट ज़रूरी नहीं।|मोफत करिअर मार्गदर्शन. खाते आवश्यक नाही.'
@@ -449,18 +598,9 @@ export default function App() {
 
       <div className="main-shell">
         <header className="topbar">
-          <button
-            type="button"
-            className="mobile-brand brand"
-            onClick={() => navigate('home')}
-            aria-label="Disha Home"
-          >
-            <span className="logo" aria-hidden="true">
-              ↗
-            </span>
-            <span className="brand-word">
-              disha<span className="brand-dot">.</span>
-            </span>
+          <button type="button" className="mobile-brand brand" onClick={() => navigate('home')} aria-label="Disha Home">
+            <span className="logo" aria-hidden="true">↗</span>
+            <span className="brand-word">disha<span className="brand-dot">.</span></span>
           </button>
 
           <button
@@ -471,20 +611,14 @@ export default function App() {
           >
             <span aria-hidden="true">⌕</span>
             <span>
-              {t(
-                'Search careers, courses, exams…|करियर, कोर्स, परीक्षा खोजें…|करिअर, अभ्यासक्रम, परीक्षा शोधा…'
-              )}
+              {t('Search careers, courses, exams…|करियर, कोर्स, परीक्षा खोजें…|करिअर, अभ्यासक्रम, परीक्षा शोधा…')}
             </span>
           </button>
 
           <div className="top-actions">
             <label className="lang-label">
               <span aria-hidden="true">◎</span>
-              <select
-                value={lang}
-                onChange={(e) => setLang(e.target.value)}
-                aria-label="Language"
-              >
+              <select value={lang} onChange={(e) => setLang(e.target.value)} aria-label="Language">
                 <option value="en">English</option>
                 <option value="hi">हिन्दी</option>
                 <option value="mr">मराठी</option>
@@ -493,10 +627,10 @@ export default function App() {
             <button
               type="button"
               className="top-save"
-              aria-label={t('Shortlisted careers|चुने हुए करियर|निवडलेली करिअर')}
+              aria-label={t('Shortlisted items|चुनी हुई सूची|निवडलेली यादी')}
               onClick={() => navigate('saved')}
             >
-              ♡ <span>{saved.length}</span>
+              ♡ <span>{totalSavedCount}</span>
             </button>
             <button
               type="button"
@@ -511,10 +645,7 @@ export default function App() {
         </header>
 
         {drawer && (
-          <nav
-            className="mobile-drawer"
-            aria-label={t('More tools navigation|अतिरिक्त टूल नेविगेशन|इतर साधने नेव्हिगेशन')}
-          >
+          <nav className="mobile-drawer" aria-label={t('More tools navigation|अतिरिक्त टूल नेविगेशन|इतर साधने नेव्हिगेशन')}>
             {renderNav(MOBILE_DRAWER_NAV, false)}
             <Button variant="secondary" onClick={installApp}>
               ↓ {t('Install Disha|दिशा इंस्टॉल करें|दिशा इंस्टॉल करा')}
@@ -529,12 +660,7 @@ export default function App() {
                 'To install, open Disha in Chrome or Edge on Android and choose Install app / Add to Home screen. On iPhone, open Safari, tap Share, then Add to Home Screen. Available when hosted over HTTPS.|इंस्टॉल करने के लिए Android के Chrome या Edge में Install app / Add to Home screen चुनें। iPhone Safari में Share फिर Add to Home Screen चुनें। HTTPS पर उपलब्ध।|इंस्टॉल करण्यासाठी Android Chrome किंवा Edge मध्ये Install app / Add to Home screen निवडा. iPhone Safari मध्ये Share नंतर Add to Home Screen निवडा. HTTPS वर उपलब्ध.'
               )}
             </p>
-            <button
-              type="button"
-              className="text-button"
-              aria-label={t('Close install tip|इंस्टॉल संदेश बंद करें|इंस्टॉल संदेश बंद करा')}
-              onClick={() => setShowInstall(false)}
-            >
+            <button type="button" className="text-button" aria-label="Close" onClick={() => setShowInstall(false)}>
               ✕
             </button>
           </div>
@@ -546,221 +672,207 @@ export default function App() {
               <section className="welcome-v2">
                 <div className="welcome-copy">
                   <span className="eyebrow">
-                    {t(
-                      'YOUR FUTURE STARTS HERE|आपका भविष्य यहाँ शुरू होता है|तुमचे भविष्य येथून सुरू होते'
-                    )}
+                    {t(GRADE_GUIDANCE[tier].label)} · {t('YOUR PACE. YOUR PATH.|आपकी गति। आपका रास्ता।|तुमची गती. तुमचा मार्ग.')}
                   </span>
-                  <h1>
-                    {t(
-                      'Find a path that feels like you.|अपना मनपसंद रास्ता खोजें।|तुमच्या आवडीचा मार्ग शोधा.'
-                    )}
-                  </h1>
-                  <p>
-                    {t(
-                      'Discover your interests, explore careers, and take the next step with confidence.|अपनी रुचि पहचानें, करियर खोजें और विश्वास के साथ आगे बढ़ें।|आवडी ओळखा, करिअर शोधा व आत्मविश्वासाने पुढे जा.'
-                    )}
-                  </p>
+                  <h1>{t('Find a path that feels like you.|अपना मनपसंद रास्ता खोजें।|तुमच्या आवडीचा मार्ग शोधा.')}</h1>
+                  <p>{t(GRADE_GUIDANCE[tier].welcome)}</p>
                   <div className="hero-actions">
                     <Button arrow onClick={() => navigate('quiz')}>
                       {t('Discover my interests|मेरी रुचि खोजें|माझ्या आवडी शोधा')}
                     </Button>
-                    <button
-                      type="button"
-                      className="hero-secondary"
-                      onClick={() => navigate('recommend')}
-                    >
+                    <button type="button" className="hero-secondary" onClick={() => navigate('recommend')}>
                       {t('Find my matches|मेरे सुझाव खोजें|माझ्या सूचना शोधा')} ↗
                     </button>
                   </div>
                 </div>
                 <div className="hero-photo">
-                  <img
-                    src={heroImage}
-                    alt={t('Students learning together|साथ पढ़ते विद्यार्थी|एकत्र शिकणारे विद्यार्थी')}
-                  />
+                  <img src={heroImage} alt={t('Students learning together|साथ पढ़ते विद्यार्थी|एकत्र शिकणारे विद्यार्थी')} />
                   <div className="hero-photo-label">
                     <span aria-hidden="true">✦</span>
-                    {t(
-                      'Your future, your choice.|आपका भविष्य, आपका चुनाव।|तुमचे भविष्य, तुमची निवड.'
-                    )}
+                    {t('Free career guidance. No account needed.|मुफ्त करियर मार्गदर्शन। अकाउंट ज़रूरी नहीं।|मोफत करिअर मार्गदर्शन. खाते आवश्यक नाही.')}
                   </div>
                 </div>
               </section>
 
-              <div className="quick-access">
-                <button
-                  type="button"
-                  className="quick-card"
-                  onClick={() => navigate('recommend')}
-                >
-                  <span className="quick-icon violet" aria-hidden="true">
-                    ✧
-                  </span>
-                  <div>
-                    <strong>{t('Career matcher|करियर मिलान|करिअर जुळवणी')}</strong>
-                    <p>
-                      {t(
-                        matches.length
-                          ? `${matches.length} suggestions ready|${matches.length} सुझाव तैयार|${matches.length} सूचना तयार`
-                          : 'Find paths for you|अपने रास्ते खोजें|तुमचे मार्ग शोधा'
-                      )}
-                    </p>
-                  </div>
-                  <span aria-hidden="true">↗</span>
-                </button>
-                <button
-                  type="button"
-                  className="quick-card"
-                  onClick={() => navigate('roadmaps')}
-                >
-                  <span className="quick-icon gold" aria-hidden="true">
-                    ↝
-                  </span>
-                  <div>
-                    <strong>{t('Career roadmaps|करियर रोडमैप|करिअर मार्ग')}</strong>
-                    <p>{t('Step by step|कदम दर कदम|टप्प्याटप्प्याने')}</p>
-                  </div>
-                  <span aria-hidden="true">↗</span>
-                </button>
-                <button type="button" className="quick-card" onClick={() => navigate('news')}>
-                  <span className="quick-icon mint" aria-hidden="true">
-                    ◉
-                  </span>
-                  <div>
-                    <strong>{t('Career Pulse|करियर पल्स|करिअर पल्स')}</strong>
-                    <p>{t('What’s new today|आज क्या नया है|आज नवीन काय')}</p>
-                  </div>
-                  <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-
               <div className="grade-line">
-                <label htmlFor="grade">
-                  {t('I am in Class|मैं कक्षा में हूँ|मी इयत्तेत आहे')}
-                </label>
+                <label htmlFor="grade">{t('I am in Class|मैं कक्षा में हूँ|मी इयत्तेत आहे')}</label>
                 <select id="grade" value={grade} onChange={(e) => setGrade(e.target.value)}>
                   {[7, 8, 9, 10, 11, 12].map((g) => (
-                    <option key={g} value={g}>
-                      {g}
-                    </option>
+                    <option key={g} value={g}>{g}</option>
                   ))}
                 </select>
-                <span>
-                  {t(
-                    Number(grade) < 10
-                      ? 'Start exploring early; you have time to try different interests.|अभी से खोजें; अलग-अलग रुचियों को आज़माने का समय है।|लवकर शोध सुरू करा; वेगवेगळ्या आवडी आजमावण्यासाठी वेळ आहे.'
-                      : Number(grade) === 10
-                      ? 'Explore after-Class-10 options before choosing a stream.|स्ट्रीम चुनने से पहले 10वीं के बाद के विकल्प देखें।|शाखा निवडण्यापूर्वी दहावीनंतरचे पर्याय पहा.'
-                      : 'Compare course eligibility and entrance routes.|कोर्स की पात्रता और प्रवेश मार्ग की तुलना करें।|अभ्यासक्रमाची पात्रता व प्रवेश मार्ग तुलना करा.'
-                  )}
-                </span>
+                <span>{t(GRADE_GUIDANCE[tier].banner)}</span>
               </div>
 
-              <button
-                type="button"
-                className="home-search search-box"
-                onClick={() => navigate('search')}
-              >
+              <button type="button" className="home-search search-box" onClick={() => navigate('search')}>
                 <span aria-hidden="true">⌕</span>
-                <span>
-                  {t(
-                    'Search careers, courses, scholarships and news…|करियर, कोर्स, छात्रवृत्ति और खबरें खोजें…|करिअर, अभ्यासक्रम, शिष्यवृत्ती व बातम्या शोधा…'
-                  )}
-                </span>
+                <span>{t('Search careers, courses, scholarships and news…|करियर, कोर्स, छात्रवृत्ति और खबरें खोजें…|करिअर, अभ्यासक्रम, शिष्यवृत्ती व बातम्या शोधा…')}</span>
                 <span aria-hidden="true">→</span>
               </button>
+
+              <SectionHeading
+                lang={lang}
+                title="Explore interests|रुचियाँ खोजें|आवडी शोधा"
+                desc="Pick any area to explore — no assessment required.|खोजने के लिए कोई भी क्षेत्र चुनें — आकलन ज़रूरी नहीं।|शोध घेण्यासाठी कोणतेही क्षेत्र निवडा — चाचणी आवश्यक नाही."
+              />
+              <div className="interest-grid">
+                {INTEREST_CATEGORIES.map((cat) => (
+                  <button
+                    type="button"
+                    key={cat.id}
+                    className="interest-tile"
+                    onClick={() => {
+                      setDomainFilter(cat.domain);
+                      setFilter('all');
+                      navigate('explore');
+                    }}
+                  >
+                    <span className="it-icon" aria-hidden="true">{cat.icon}</span>
+                    <span>{t(cat.label)}</span>
+                  </button>
+                ))}
+              </div>
+
+              {hasContinueData && (
+                <>
+                  <SectionHeading
+                    lang={lang}
+                    title="Continue your journey|अपनी यात्रा जारी रखें|तुमचा प्रवास पुढे सुरू ठेवा"
+                  />
+                  <div className="continue-strip">
+                    {!result && Object.keys(answers).length > 0 && (
+                      <button type="button" className="quick-card" onClick={() => navigate('quiz')}>
+                        <span className="quick-icon violet" aria-hidden="true">✧</span>
+                        <div>
+                          <strong>{t('Assessment in progress|आकलन जारी है|चाचणी सुरू आहे')}</strong>
+                          <p>{Object.keys(answers).length}/12 {t('answered|उत्तर दिए|उत्तरे दिली')}</p>
+                        </div>
+                        <span aria-hidden="true">↗</span>
+                      </button>
+                    )}
+                    {recentViewed.length > 0 && (
+                      <button
+                        type="button"
+                        className="quick-card"
+                        onClick={() => navigate('detail', { id: recentViewed[0] })}
+                      >
+                        <span className="quick-icon gold" aria-hidden="true">↝</span>
+                        <div>
+                          <strong>{t('Recently viewed|हाल ही में देखा|नुकतेच पाहिलेले')}</strong>
+                          <p>{t(careers.find((c) => c.id === recentViewed[0])?.name || '')}</p>
+                        </div>
+                        <span aria-hidden="true">↗</span>
+                      </button>
+                    )}
+                    <button type="button" className="quick-card" onClick={() => navigate('saved')}>
+                      <span className="quick-icon mint" aria-hidden="true">♡</span>
+                      <div>
+                        <strong>{t('Saved & goals|सहेजे गए व लक्ष्य|जतन केलेले व उद्दिष्टे')}</strong>
+                        <p>{totalSavedCount} {t('saved|सहेजे|जतन')} · {goals.length} {t('goals|लक्ष्य|उद्दिष्टे')}</p>
+                      </div>
+                      <span aria-hidden="true">↗</span>
+                    </button>
+                  </div>
+                </>
+              )}
+
+              <SectionHeading
+                lang={lang}
+                title={
+                  recs.isPersonalized
+                    ? 'Recommended for you|आपके लिए सुझाव|तुमच्यासाठी सूचना'
+                    : 'Start exploring careers|करियर खोज शुरू करें|करिअर शोध सुरू करा'
+                }
+                desc={
+                  recs.isPersonalized
+                    ? 'Based on your stated subjects, preferences, and saves.|आपकी चुनी हुई जानकारी पर आधारित।|तुमच्या निवडलेल्या माहितीवर आधारित.'
+                    : 'General discovery suggestions — personalize anytime in Discover yourself.|सामान्य सुझाव — कभी भी अपनी पसंद जोड़ें।|सामान्य सूचना — केव्हाही वैयक्तिक करा.'
+                }
+                action={
+                  <button type="button" className="text-button" onClick={() => navigate('recommend')}>
+                    {t('See all|सभी देखें|सर्व पहा')} →
+                  </button>
+                }
+              />
+              <div className="career-grid">
+                {recs.careers.slice(0, 3).map((rec) => (
+                  <CareerCard
+                    key={rec.id}
+                    career={rec.item}
+                    saved={isSaved('career', rec.id)}
+                    onToggleSave={() => toggleSave('career', rec.id)}
+                    onOpen={openCareer}
+                    lang={lang}
+                  />
+                ))}
+              </div>
 
               <SectionHeading
                 lang={lang}
                 title="Explore your pathways|अपने रास्ते खोजें|तुमचे मार्ग शोधा"
                 desc="Four ways forward after Class 10.|10वीं के बाद चार रास्ते।|दहावीनंतर चार मार्ग."
                 action={
-                  <button
-                    type="button"
-                    className="text-button"
-                    onClick={() => {
-                      setFilter('all');
-                      navigate('explore');
-                    }}
-                  >
+                  <button type="button" className="text-button" onClick={() => { setFilter('all'); setDomainFilter('all'); navigate('explore'); }}>
                     {t('View all|सभी देखें|सर्व पहा')} →
                   </button>
                 }
               />
-
               <div className="stream-grid">
                 {streams.map((s) => (
                   <button
                     type="button"
                     key={s.id}
                     className="stream-card"
-                    onClick={() => {
-                      setFilter(s.id);
-                      setSearch('');
-                      navigate('explore', {}, { pathway: s.id });
-                    }}
+                    onClick={() => { setFilter(s.id); setDomainFilter('all'); setSearch(''); navigate('explore', {}, { pathway: s.id }); }}
                   >
-                    <span className="stream-icon" aria-hidden="true">
-                      {s.icon}
-                    </span>
+                    <span className="stream-icon" aria-hidden="true">{s.icon}</span>
                     <h3>{t(s.name)}</h3>
                     <p>{t(s.desc)}</p>
-                    <span className="stream-arrow" aria-hidden="true">
-                      ↗
-                    </span>
+                    <span className="stream-arrow" aria-hidden="true">↗</span>
                   </button>
                 ))}
               </div>
 
-              <SectionHeading
-                lang={lang}
-                title="Make it a plan|अपनी योजना बनाएँ|योजना तयार करा"
-                desc="Small steps toward a future you choose.|अपने भविष्य के लिए छोटे कदम।|स्वतः निवडलेल्या भविष्यासाठी छोटी पावले."
-              />
-
-              <div className="tool-grid">
-                {[
-                  [
-                    'funding',
-                    '₹',
-                    'Scholarships & fees|छात्रवृत्ति और फीस|शिष्यवृत्ती आणि शुल्क',
-                    'Find funding and estimate costs.|आर्थिक मदद और खर्च देखें।|आर्थिक मदत व खर्च पहा.'
-                  ],
-                  [
-                    'plan',
-                    '✓',
-                    '30-day action plan|30-दिन की योजना|30 दिवसांची योजना',
-                    `${progress}% ${t('completed|पूरा|पूर्ण')}`
-                  ],
-                  [
-                    'myth',
-                    '?',
-                    'Myth or fact|सच या मिथक|सत्य की समज',
-                    'Challenge career myths.|करियर की गलतफहमियाँ दूर करें।|करिअरचे गैरसमज दूर करा.'
-                  ],
-                  [
-                    'exams',
-                    '↗',
-                    'Entrance guide|प्रवेश गाइड|प्रवेश मार्गदर्शक',
-                    'Find the right admission route.|सही प्रवेश मार्ग खोजें।|योग्य प्रवेश मार्ग शोधा.'
-                  ]
-                ].map(([p, i, n, d]) => (
-                  <button
-                    type="button"
-                    className="tool-card"
-                    key={p}
-                    onClick={() => navigate(p)}
-                  >
-                    <span className="tool-icon" aria-hidden="true">
-                      {i}
-                    </span>
-                    <div>
-                      <h3>{t(n)}</h3>
-                      <p>{t(d)}</p>
+              <div className="detail-grid">
+                <section className="panel mini-myth">
+                  <span className="eyebrow">{t('QUICK DISCOVERY|झटपट खोज|झटपट शोध')} · {t('Myth or fact?|सच या मिथक?|सत्य की समज?')}</span>
+                  <h3>{t(homeMyth.statement)}</h3>
+                  <div className="myth-buttons">
+                    <button type="button" className="myth" onClick={() => setMiniMythPick(false)}>{t('Myth|मिथक|गैरसमज')}</button>
+                    <button type="button" className="fact" onClick={() => setMiniMythPick(true)}>{t('Fact|सच|सत्य')}</button>
+                  </div>
+                  {miniMythPick !== null && (
+                    <div className="feedback" role="status">
+                      <strong>{t(miniMythPick === homeMyth.isFact ? 'Correct!|सही!|बरोबर!' : 'Not quite.|पूरी तरह सही नहीं।|अगदी बरोबर नाही.')}</strong>
+                      <p>{t(homeMyth.explanation)}</p>
                     </div>
-                    <span aria-hidden="true">›</span>
+                  )}
+                  <button type="button" className="text-button" onClick={() => navigate('myth')}>
+                    {t('Try all myth or fact cards|सभी सच या मिथक प्रश्न खेलें|सर्व सत्य की समज कार्ड पहा')} →
                   </button>
-                ))}
+                </section>
+
+                <section className="panel">
+                  <span className="eyebrow">{t('CAREER PULSE & OPPORTUNITIES|करियर पल्स और अवसर|करिअर पल्स व संधी')}</span>
+                  <h3>{t('Stay informed & plan funding|अपडेट रहें और आर्थिक मदद जानें|अद्ययावत राहा व आर्थिक मदत पहा')}</h3>
+                  <div className="pill-links">
+                    <button type="button" className="chip-link" onClick={() => navigate('news')}>
+                      ◉ {t('Career Pulse updates|करियर पल्स खबरें|करिअर पल्स बातम्या')} →
+                    </button>
+                    <button type="button" className="chip-link" onClick={() => navigate('funding')}>
+                      ₹ {t('Scholarships & fees|छात्रवृत्ति और फीस|शिष्यवृत्ती व शुल्क')} →
+                    </button>
+                    <button type="button" className="chip-link" onClick={() => navigate('exams')}>
+                      ↗ {t('Entrance guide|प्रवेश गाइड|प्रवेश मार्गदर्शक')} →
+                    </button>
+                    <button type="button" className="chip-link" onClick={() => navigate('plan')}>
+                      ✓ {t('My journey|मेरी यात्रा|माझा प्रवास')} ({progress}%) →
+                    </button>
+                  </div>
+                  <p className="muted">
+                    {t('Scholarship schemes link to official portals; verify current criteria and dates directly.|छात्रवृत्तियाँ आधिकारिक पोर्टल से जुड़ी हैं; पात्रता व तिथियाँ वहीं जाँचें।|शिष्यवृत्ती अधिकृत पोर्टलशी जोडलेल्या आहेत; अटी व तारखा तेथेच तपासा.')}
+                  </p>
+                </section>
               </div>
             </>
           )}
@@ -770,43 +882,17 @@ export default function App() {
               <PageHeader
                 lang={lang}
                 title="Discover yourself|खुद को पहचानें|स्वतःला ओळखा"
-                desc="Understand your interests, get transparent suggestions, and challenge career myths — no pressure.|अपनी रुचियों को समझें, पारदर्शी सुझाव पाएँ और करियर मिथकों को चुनौती दें।|आवडी ओळखा, पारदर्शक सूचना मिळवा आणि करिअरचे गैरसमज दूर करा."
+                desc="Understand your interests, get explainable suggestions, and challenge career myths — no pressure.|अपनी रुचियों को समझें, पारदर्शी सुझाव पाएँ और करियर मिथकों को चुनौती दें।|आवडी ओळखा, पारदर्शक सूचना मिळवा आणि करिअरचे गैरसमज दूर करा."
               />
               {discoverTabs}
               <div className="tool-grid">
                 {[
-                  [
-                    'quiz',
-                    '✦',
-                    'Interest & skill assessment|रुचि और कौशल आकलन|आवड व कौशल्य चाचणी',
-                    result
-                      ? 'Completed — view your profile|पूर्ण — अपनी प्रोफाइल देखें|पूर्ण — तुमचे प्रोफाइल पहा'
-                      : '20 short questions at your own pace.|अपनी गति से 20 छोटे प्रश्न।|तुमच्या गतीने 20 छोटे प्रश्न.'
-                  ],
-                  [
-                    'recommend',
-                    '↗',
-                    'Career recommendations|करियर सुझाव|करिअर सूचना',
-                    matches.length
-                      ? `${matches.length} suggestions ready|${matches.length} सुझाव तैयार|${matches.length} सूचना तयार`
-                      : 'Pick subjects you enjoy to see matches.|सुझाव देखने के लिए पसंदीदा विषय चुनें।|सूचना पाहण्यासाठी आवडते विषय निवडा.'
-                  ],
-                  [
-                    'myth',
-                    '?',
-                    'Myth or fact?|सच या मिथक?|सत्य की समज?',
-                    'Quick activity to clear common career myths.|सामान्य करियर गैरसमज दूर करने की गतिविधि।|सामान्य करिअर गैरसमज दूर करणारा उपक्रम.'
-                  ]
+                  ['quiz', '✦', 'Interest & skill assessment|रुचि और कौशल आकलन|आवड व कौशल्य चाचणी', result ? 'Completed — view your profile|पूर्ण — अपनी प्रोफाइल देखें|पूर्ण — तुमचे प्रोफाइल पहा' : '20 short questions at your own pace.|अपनी गति से 20 छोटे प्रश्न।|तुमच्या गतीने 20 छोटे प्रश्न.'],
+                  ['recommend', '↗', 'Multi-category recommendations|बहु-श्रेणी सुझाव|बहु-श्रेणी सूचना', recs.isPersonalized ? `${recs.careers.length} careers + courses, exams & skills` : 'Pick subjects you enjoy to personalize.|पसंदीदा विषय चुनकर सुझाव पाएँ।|आवडते विषय निवडून सूचना मिळवा.'],
+                  ['myth', '?', 'Myth or fact?|सच या मिथक?|सत्य की समज?', 'Sourced quick activity linked to real careers.|स्रोत सहित झटपट गतिविधि।|स्रोत असलेला झटपट उपक्रम.']
                 ].map(([target, icon, name, desc]) => (
-                  <button
-                    type="button"
-                    className="tool-card"
-                    key={target}
-                    onClick={() => navigate(target)}
-                  >
-                    <span className="tool-icon" aria-hidden="true">
-                      {icon}
-                    </span>
+                  <button type="button" className="tool-card" key={target} onClick={() => navigate(target)}>
+                    <span className="tool-icon" aria-hidden="true">{icon}</span>
                     <div>
                       <h3>{t(name)}</h3>
                       <p>{t(desc)}</p>
@@ -816,41 +902,40 @@ export default function App() {
                 ))}
               </div>
               <Notice>
-                {t(
-                  'Recommendations are starting suggestions based on your stated preferences — never fixed labels or limits.|सुझाव आपकी पसंद पर आधारित शुरुआती विकल्प हैं — कोई स्थायी लेबल या सीमा नहीं।|सूचना तुमच्या आवडींवर आधारित प्राथमिक पर्याय आहेत — कोणतीही मर्यादा नाही.'
-                )}
+                {t('Recommendations are suggestions based on your stated preferences — never fixed labels or limits.|सुझाव आपकी पसंद पर आधारित शुरुआती विकल्प हैं — कोई स्थायी लेबल या सीमा नहीं।|सूचना तुमच्या आवडींवर आधारित प्राथमिक पर्याय आहेत — कोणतीही मर्यादा नाही.')}
               </Notice>
             </>
           )}
 
           {page === 'search' && (
-            <DiscoverySearch
+            <SearchPage
               lang={lang}
               query={globalQuery}
-              setQuery={(q) => {
-                setGlobalQuery(q);
-              }}
+              setQuery={setGlobalQuery}
+              profile={profile}
+              recentSearches={recentSearches}
+              onSaveRecent={saveRecentSearch}
+              onClearRecent={() => setRecentSearches([])}
               openResult={openResult}
             />
           )}
 
           {page === 'recommend' && (
-            <>
-              {discoverTabs}
-              <MatchPanel
-                lang={lang}
-                answers={answers}
-                completed={result}
-                selected={selectedSubjects}
-                setSelected={setSelectedSubjects}
-                mode={learningMode}
-                setMode={setLearningMode}
-                onQuiz={() => navigate('quiz')}
-                openCareer={openCareer}
-                saved={saved}
-                save={save}
-              />
-            </>
+            <RecommendationsPage
+              lang={lang}
+              discoverTabs={discoverTabs}
+              profile={profile}
+              setSelectedSubjects={setSelectedSubjects}
+              setMode={setLearningMode}
+              setStateCode={setStateCode}
+              setGender={setGender}
+              feedback={recFeedback}
+              onFeedback={handleFeedback}
+              isSaved={isSaved}
+              onToggleSave={toggleSave}
+              onNavigate={navigate}
+              onQuiz={() => navigate('quiz')}
+            />
           )}
 
           {page === 'roadmaps' && (
@@ -860,128 +945,88 @@ export default function App() {
             </>
           )}
 
+          {page === 'skills' && (
+            <SkillsPage
+              lang={lang}
+              exploreTabs={exploreTabs}
+              isSaved={isSaved}
+              onToggleSave={toggleSave}
+              onOpenCareer={openCareer}
+            />
+          )}
+
+          {page === 'colleges' && (
+            <CollegesPage lang={lang} exploreTabs={exploreTabs} onNavigate={navigate} />
+          )}
+
           {page === 'news' && (
-            <News lang={lang} field={newsField} setField={setNewsField} />
+            <News lang={lang} field={newsField} setField={setNewsField} onOpenCareer={openCareer} />
           )}
 
           {page === 'explore' && (
-            <>
-              <PageHeader
-                lang={lang}
-                title="Explore careers|करियर खोजें|करिअर शोधा"
-                desc="There is more than one way to reach your dream.|अपने सपने तक पहुँचने के कई रास्ते हैं।|तुमच्या स्वप्नापर्यंत पोहोचण्याचे अनेक मार्ग आहेत."
-              />
-              {exploreTabs}
-              <div className="search-box">
-                <span aria-hidden="true">⌕</span>
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder={t(
-                    'Search careers, courses or skills…|करियर, कोर्स या कौशल खोजें…|करिअर, अभ्यासक्रम किंवा कौशल्य शोधा…'
-                  )}
-                  aria-label={t('Search career|करियर खोजें|करिअर शोधा')}
-                />
-              </div>
-              <div className="pills">
-                {[['all', 'All pathways|सभी रास्ते|सर्व मार्ग'], ...streams.map((s) => [s.id, s.name])].map(
-                  ([id, n]) => (
-                    <button
-                      type="button"
-                      key={id}
-                      className={filter === id ? 'selected' : ''}
-                      onClick={() => setFilter(id)}
-                    >
-                      {t(n)}
-                    </button>
-                  )
-                )}
-              </div>
-              <div className="career-grid">
-                {filteredCareers.map((c) => (
-                  <CareerCard
-                    key={c.id}
-                    career={c}
-                    saved={saved.includes(c.id)}
-                    onToggleSave={save}
-                    onOpen={openCareer}
-                    lang={lang}
-                  />
-                ))}
-              </div>
-              {!filteredCareers.length && (
-                <p className="empty">
-                  {t(
-                    'No matching careers. Try a different search.|कोई करियर नहीं मिला। दूसरी खोज करें।|जुळणारे करिअर नाही. वेगळा शोध घ्या.'
-                  )}
-                </p>
-              )}
-              <Notice>
-                {t(
-                  'Pathways are illustrative. Confirm subjects and eligibility with the college before applying.|ये उदाहरण हैं। आवेदन से पहले कॉलेज से विषय और पात्रता की पुष्टि करें।|हे उदाहरणे आहेत. अर्जापूर्वी विषय व पात्रता महाविद्यालयाकडून तपासा.'
-                )}
-              </Notice>
-            </>
+            <ExplorePage
+              lang={lang}
+              exploreTabs={exploreTabs}
+              filter={filter}
+              setFilter={setFilter}
+              domainFilter={domainFilter}
+              setDomainFilter={setDomainFilter}
+              isSaved={isSaved}
+              onToggleSave={toggleSave}
+              onOpenCareer={openCareer}
+              onNavigate={navigate}
+            />
           )}
 
           {page === 'detail' &&
             (detail ? (
-              <>
-                <button
-                  type="button"
-                  className="text-button back"
-                  onClick={() => navigate(detailFrom)}
-                >
-                  ← {t('Back|पीछे|मागे')}
-                </button>
-                <header className="detail-hero">
-                  <div>
-                    <div className="eyebrow">
-                      {t(domains.find((d) => d[0] === detail.domain)[1])}
-                    </div>
-                    <h1>{t(detail.name)}</h1>
-                    <p>{t(detail.desc)}</p>
-                    <Button onClick={() => save(detail.id)}>
-                      {saved.includes(detail.id) ? '♥ ' : '♡ '}
-                      {t(
-                        saved.includes(detail.id)
-                          ? 'Remove from shortlist|पसंदीदा से हटाएँ|निवडीतून काढा'
-                          : 'Shortlist career|करियर चुनें|करिअर निवडा'
-                      )}
-                    </Button>
-                  </div>
-                  <span className="detail-symbol" aria-hidden="true">
-                    {domains.find((d) => d[0] === detail.domain)[2]}
-                  </span>
-                </header>
-                <InteractiveRoadmap
-                  career={detail}
-                  lang={lang}
-                  progress={roadProgress[detail.id]}
-                  toggle={(i) => toggleRoad(detail.id, i)}
-                />
-                <Notice>
-                  {t(
-                    'Duration and eligibility vary by institution, course and route. This guide is not an admission guarantee.|अवधि और पात्रता संस्थान, कोर्स और मार्ग पर निर्भर है। प्रवेश की गारंटी नहीं है।|कालावधी व पात्रता संस्था, अभ्यासक्रम व मार्गानुसार बदलते. प्रवेशाची हमी नाही.'
-                  )}
-                </Notice>
-                <Button variant="secondary" arrow onClick={() => navigate('funding')}>
-                  {t('Explore scholarships|छात्रवृत्ति देखें|शिष्यवृत्ती पहा')}
-                </Button>
-              </>
-            ) : (
-              <EmptyState
+              <CareerDetailPage
+                career={detail}
                 lang={lang}
-                icon="⌕"
-                title="Career not found|करियर नहीं मिला|करिअर सापडले नाही"
-                desc="Try browsing the career catalogue.|करियर सूची देखें।|करिअर यादी पहा."
-                action={
-                  <Button arrow onClick={() => navigate('explore')}>
-                    {t('Explore careers|करियर खोजें|करिअर शोधा')}
-                  </Button>
-                }
+                grade={grade}
+                isSaved={isSaved('career', detail.id)}
+                onToggleSave={toggleSave}
+                roadProgress={roadProgress}
+                onToggleRoad={toggleRoad}
+                onBack={() => navigate(detailFrom)}
+                onNavigate={navigate}
+                onAddGoal={addGoal}
               />
+            ) : (
+              <PageHeader lang={lang} title="Career not found|करियर नहीं मिला|करिअर सापडले नाही" />
             ))}
+
+          {page === 'course-detail' && courseDetail && (
+            <CourseDetailPage
+              course={courseDetail}
+              lang={lang}
+              isSaved={isSaved('course', courseDetail.id)}
+              onToggleSave={toggleSave}
+              onNavigate={navigate}
+            />
+          )}
+
+          {page === 'scholarship-detail' && scholarshipDetail && (
+            <ScholarshipDetailPage
+              scholarship={scholarshipDetail}
+              lang={lang}
+              profile={profile}
+              isSaved={isSaved('scholarship', scholarshipDetail.id)}
+              onToggleSave={toggleSave}
+              onNavigate={navigate}
+            />
+          )}
+
+          {page === 'exam-detail' && examDetail && (
+            <ExamDetailPage
+              exam={examDetail}
+              lang={lang}
+              isSaved={isSaved('exam', examDetail.id)}
+              onToggleSave={toggleSave}
+              onNavigate={navigate}
+              onAddGoal={addGoal}
+            />
+          )}
 
           {page === 'quiz' && (
             <>
@@ -993,77 +1038,37 @@ export default function App() {
               {discoverTabs}
               {!assessmentVisible && !showResults && (
                 <div className="quiz-intro panel">
-                  <div className="large-icon" aria-hidden="true">
-                    ✧
-                  </div>
-                  <h2>
-                    {t(
-                      'Let’s find what excites you.|जानें आपको क्या पसंद है।|तुम्हाला काय आवडते ते शोधूया.'
-                    )}
-                  </h2>
-                  <p>
-                    {t(
-                      '20 short questions: 12 interest statements and 8 basic skill practice questions. Your interests guide suggestions; practice scores are separate.|20 छोटे प्रश्न: 12 रुचि कथन और 8 कौशल अभ्यास प्रश्न। सुझाव रुचि के आधार पर हैं; अभ्यास अंक अलग हैं।|20 छोटे प्रश्न: 12 आवडीची विधाने आणि 8 कौशल्य सराव प्रश्न. सूचना आवडीवर आधारित आहेत; सराव गुण वेगळे आहेत.'
-                    )}
-                  </p>
+                  <div className="large-icon" aria-hidden="true">✧</div>
+                  <h2>{t('Let’s find what excites you.|जानें आपको क्या पसंद है।|तुम्हाला काय आवडते ते शोधूया.')}</h2>
+                  <p>{t('20 short questions: 12 interest statements and 8 basic skill practice questions. Your interests guide suggestions; practice scores are separate.|20 छोटे प्रश्न: 12 रुचि कथन और 8 कौशल अभ्यास प्रश्न। सुझाव रुचि के आधार पर हैं; अभ्यास अंक अलग हैं।|20 छोटे प्रश्न: 12 आवडीची विधाने आणि 8 कौशल्य सराव प्रश्न. सूचना आवडीवर आधारित आहेत; सराव गुण वेगळे आहेत.')}</p>
                   <div className="quiz-facts">
                     <span>12 · {t('Interests|रुचि|आवडी')}</span>
                     <span>8 · {t('Skill practice|कौशल अभ्यास|कौशल्य सराव')}</span>
                   </div>
-                  <Button arrow onClick={begin}>
-                    {t('Start assessment|आकलन शुरू करें|चाचणी सुरू करा')}
-                  </Button>
-                  <Notice>
-                    {t(
-                      'Not a validated aptitude or psychological test. There are no wrong interests.|यह प्रमाणित योग्यता या मनोवैज्ञानिक परीक्षा नहीं है। कोई रुचि गलत नहीं है।|ही प्रमाणित अभिक्षमता किंवा मानसशास्त्रीय चाचणी नाही. कोणतीही आवड चुकीची नाही.'
-                    )}
-                  </Notice>
+                  <Button arrow onClick={begin}>{t('Start assessment|आकलन शुरू करें|चाचणी सुरू करा')}</Button>
+                  <Notice>{t('Not a validated aptitude or psychological test. There are no wrong interests.|यह प्रमाणित योग्यता या मनोवैज्ञानिक परीक्षा नहीं है। कोई रुचि गलत नहीं है।|ही प्रमाणित अभिक्षमता किंवा मानसशास्त्रीय चाचणी नाही. कोणतीही आवड चुकीची नाही.')}</Notice>
                 </div>
               )}
 
               {assessmentVisible && (
                 <section className="panel quiz-panel">
                   <div className="quiz-meta">
-                    <span>
-                      {t(
-                        stage === 'interest'
-                          ? 'Interest & subject preferences|रुचि और विषय|आवडी व विषय'
-                          : 'Basic skill practice|मूल कौशल अभ्यास|मूलभूत कौशल्य सराव'
-                      )}
-                    </span>
-                    <span>
-                      {stage === 'interest' ? step + 1 : step + questions.length + 1}/
-                      {questions.length + aptitude.length}
-                    </span>
+                    <span>{t(stage === 'interest' ? 'Interest & subject preferences|रुचि और विषय|आवडी व विषय' : 'Basic skill practice|मूल कौशल अभ्यास|मूलभूत कौशल्य सराव')}</span>
+                    <span>{stage === 'interest' ? step + 1 : step + questions.length + 1}/{questions.length + aptitude.length}</span>
                   </div>
-                  <ProgressBar
-                    value={stage === 'interest' ? step + 1 : step + questions.length + 1}
-                    max={questions.length + aptitude.length}
-                  />
+                  <ProgressBar value={stage === 'interest' ? step + 1 : step + questions.length + 1} max={questions.length + aptitude.length} />
                   <h2>{t(cur[1])}</h2>
                   <div className="choices" role="group" aria-label={t('Answer options|उत्तर विकल्प|उत्तर पर्याय')}>
                     {(stage === 'interest'
-                      ? [
-                          'Not really|ज़्यादा नहीं|फारसे नाही',
-                          'A little|थोड़ी|थोडे',
-                          'Quite a lot|काफी|बरेच',
-                          'Love it|बहुत पसंद|खूप आवडते'
-                        ]
+                      ? ['Not really|ज़्यादा नहीं|फारसे नाही', 'A little|थोड़ी|थोडे', 'Quite a lot|काफी|बरेच', 'Love it|बहुत पसंद|खूप आवडते']
                       : cur[2]
                     ).map((s, i) => (
                       <button
                         type="button"
                         key={i}
                         aria-pressed={(stage === 'interest' ? answers[step] : apt[step]) === i}
-                        className={
-                          'choice' +
-                          ((stage === 'interest' ? answers[step] : apt[step]) === i ? ' chosen' : '')
-                        }
-                        onClick={() =>
-                          stage === 'interest'
-                            ? setAnswers((a) => ({ ...a, [step]: i }))
-                            : setApt((a) => ({ ...a, [step]: i }))
-                        }
+                        className={'choice' + ((stage === 'interest' ? answers[step] : apt[step]) === i ? ' chosen' : '')}
+                        onClick={() => (stage === 'interest' ? setAnswers((a) => ({ ...a, [step]: i })) : setApt((a) => ({ ...a, [step]: i })))}
                       >
                         <span className="radio-circle" aria-hidden="true" />
                         {t(s)}
@@ -1071,19 +1076,9 @@ export default function App() {
                     ))}
                   </div>
                   <div className="quiz-controls">
-                    <Button variant="secondary" onClick={previous}>
-                      ← {t('Back|पीछे|मागे')}
-                    </Button>
-                    <Button
-                      arrow
-                      disabled={(stage === 'interest' ? answers[step] : apt[step]) === undefined}
-                      onClick={next}
-                    >
-                      {t(
-                        stage === 'aptitude' && step === aptitude.length - 1
-                          ? 'See results|परिणाम देखें|निकाल पहा'
-                          : 'Next|आगे|पुढे'
-                      )}
+                    <Button variant="secondary" onClick={previous}>← {t('Back|पीछे|मागे')}</Button>
+                    <Button arrow disabled={(stage === 'interest' ? answers[step] : apt[step]) === undefined} onClick={next}>
+                      {t(stage === 'aptitude' && step === aptitude.length - 1 ? 'See results|परिणाम देखें|निकाल पहा' : 'Next|आगे|पुढे')}
                     </Button>
                   </div>
                 </section>
@@ -1092,22 +1087,9 @@ export default function App() {
               {showResults && (
                 <>
                   <div className="panel result-panel">
-                    <div className="eyebrow">
-                      {t('YOUR INTEREST PROFILE|आपकी रुचि का प्रोफाइल|तुमच्या आवडीचे प्रोफाइल')}
-                    </div>
-                    <h2>
-                      {topScore
-                        ? scoreInterests(answers)
-                            .filter(([, n]) => n === topScore)
-                            .map(([id]) => t(domains.find((d) => d[0] === id)[1]))
-                            .join(' · ')
-                        : t('Keep exploring|खोज जारी रखें|शोध सुरू ठेवा')}
-                    </h2>
-                    <p>
-                      {t(
-                        'These are suggestions, not limits. Explore any career you like.|ये सुझाव हैं, सीमाएँ नहीं। अपनी पसंद का कोई भी करियर खोजें।|या सूचना आहेत, मर्यादा नाहीत. आवडते कोणतेही करिअर शोधा.'
-                      )}
-                    </p>
+                    <div className="eyebrow">{t('YOUR INTEREST PROFILE|आपकी रुचि का प्रोफाइल|तुमच्या आवडीचे प्रोफाइल')}</div>
+                    <h2>{topScore ? scoreInterests(answers).filter(([, n]) => n === topScore).map(([id]) => t(domains.find((d) => d[0] === id)[1])).join(' · ') : t('Keep exploring|खोज जारी रखें|शोध सुरू ठेवा')}</h2>
+                    <p>{t('These are suggestions, not limits. Explore any career you like.|ये सुझाव हैं, सीमाएँ नहीं। अपनी पसंद का कोई भी करियर खोजें।|या सूचना आहेत, मर्यादा नाहीत. आवडते कोणतेही करिअर शोधा.')}</p>
                     {scoreInterests(answers).map(([id, n]) => (
                       <div key={id} className="score-row">
                         <span>{t(domains.find((d) => d[0] === id)[1])}</span>
@@ -1116,101 +1098,37 @@ export default function App() {
                       </div>
                     ))}
                   </div>
-
-                  <h2>
-                    {t('Careers to explore first|पहले ये करियर देखें|प्रथम ही करिअर पहा')}
-                  </h2>
+                  <h2>{t('Careers to explore first|पहले ये करियर देखें|प्रथम ही करिअर पहा')}</h2>
                   {candidates.length ? (
                     <div className="career-grid">
-                      {candidates
-                        .filter((c) => c.score === topScore)
-                        .map((c) => (
-                          <CareerCard
-                            career={c}
-                            rank={c.score}
-                            key={c.id}
-                            saved={saved.includes(c.id)}
-                            onToggleSave={save}
-                            onOpen={openCareer}
-                            lang={lang}
-                          />
-                        ))}
+                      {candidates.filter((c) => c.score === topScore).map((c) => (
+                        <CareerCard career={c} rank={c.score} key={c.id} saved={isSaved('career', c.id)} onToggleSave={() => toggleSave('career', c.id)} onOpen={openCareer} lang={lang} />
+                      ))}
                     </div>
                   ) : (
-                    <p>
-                      {t(
-                        'No strong preference yet. Try the explorer to discover new interests.|अभी कोई स्पष्ट पसंद नहीं। एक्सप्लोरर में नई रुचियाँ खोजें।|अजून स्पष्ट आवड नाही. नवीन आवडी शोधण्यासाठी एक्सप्लोरर वापरा.'
-                      )}
-                    </p>
+                    <p>{t('No strong preference yet. Try the explorer to discover new interests.|अभी कोई स्पष्ट पसंद नहीं। एक्सप्लोरर में नई रुचियाँ खोजें।|अजून स्पष्ट आवड नाही. नवीन आवडी शोधण्यासाठी एक्सप्लोरर वापरा.')}</p>
                   )}
-
-                  {candidates.some((c) => c.score < topScore) && (
-                    <>
-                      <h3>
-                        {t('Other interests to consider|अन्य रुचियाँ देखें|इतर आवडींचा विचार करा')}
-                      </h3>
-                      <div className="career-grid">
-                        {candidates
-                          .filter((c) => c.score < topScore)
-                          .map((c) => (
-                            <CareerCard
-                              career={c}
-                              rank={c.score}
-                              key={c.id}
-                              saved={saved.includes(c.id)}
-                              onToggleSave={save}
-                              onOpen={openCareer}
-                              lang={lang}
-                            />
-                          ))}
-                      </div>
-                    </>
-                  )}
-
                   <div className="panel">
-                    <h2>
-                      {t(
-                        'Basic skill practice results|कौशल अभ्यास परिणाम|कौशल्य सराव निकाल'
-                      )}
-                    </h2>
-                    <p>
-                      {t(
-                        'Separate from your interests. These scores show practice performance only.|रुचि से अलग। ये अंक केवल अभ्यास के हैं।|आवडींपासून वेगळे. हे गुण फक्त सरावाची कामगिरी दर्शवतात.'
-                      )}
-                    </p>
+                    <h2>{t('Basic skill practice results|कौशल अभ्यास परिणाम|कौशल्य सराव निकाल')}</h2>
+                    <p>{t('Separate from your interests. These scores show practice performance only.|रुचि से अलग। ये अंक केवल अभ्यास के हैं।|आवडींपासून वेगळे. हे गुण फक्त सरावाची कामगिरी दर्शवतात.')}</p>
                     {Object.entries(scoreAptitude(apt)).map(([id, [a, b]]) => (
                       <div className="score-row" key={id}>
                         <span>{t(aptLabels[id])}</span>
                         <ProgressBar value={a} max={b} />
-                        <strong>
-                          {a}/{b}
-                        </strong>
+                        <strong>{a}/{b}</strong>
                       </div>
                     ))}
                     <details>
                       <summary>{t('Review answers|उत्तर देखें|उत्तरे पहा')}</summary>
                       {aptitude.map(([id, q, opts, correct, exp], i) => (
-                        <p key={i}>
-                          <b>{t(q)}</b>
-                          <br />
-                          {apt[i] === correct ? '✓' : '○'} {t(opts[correct])} — {t(exp)}
-                        </p>
+                        <p key={i}><b>{t(q)}</b><br />{apt[i] === correct ? '✓' : '○'} {t(opts[correct])} — {t(exp)}</p>
                       ))}
                     </details>
                   </div>
-
                   <div className="action-row">
-                    <Button variant="secondary" onClick={begin}>
-                      {t('Retake assessment|फिर से आकलन दें|पुन्हा चाचणी द्या')}
-                    </Button>
-                    <Button arrow onClick={() => navigate('recommend')}>
-                      {t(
-                        'Personalize my recommendations|मेरे सुझाव बेहतर बनाएँ|माझ्या सूचना वैयक्तिक करा'
-                      )}
-                    </Button>
-                    <Button variant="secondary" arrow onClick={() => navigate('saved')}>
-                      {t('View shortlist|पसंदीदा देखें|निवड पहा')}
-                    </Button>
+                    <Button variant="secondary" onClick={begin}>{t('Retake assessment|फिर से आकलन दें|पुन्हा चाचणी द्या')}</Button>
+                    <Button arrow onClick={() => navigate('recommend')}>{t('See multi-category recommendations|सभी श्रेणी सुझाव देखें|सर्व श्रेणी सूचना पहा')}</Button>
+                    <Button variant="secondary" arrow onClick={() => navigate('saved')}>{t('View shortlist|पसंदीदा देखें|निवड पहा')}</Button>
                   </div>
                 </>
               )}
@@ -1218,88 +1136,7 @@ export default function App() {
           )}
 
           {page === 'saved' && (
-            <>
-              <PageHeader
-                lang={lang}
-                title="My shortlisted careers|मेरे चुने हुए करियर|माझी निवडलेली करिअर"
-                desc="Save your favourites and compare pathways at your own pace.|अपने पसंदीदा करियर सहेजें और अपनी गति से तुलना करें।|आवडती करिअर जतन करा व आपल्या गतीने तुलना करा."
-              />
-              {saved.length ? (
-                <>
-                  <div className="action-row">
-                    <Button variant="secondary" onClick={() => setCompare(!compare)}>
-                      {t(compare ? 'Show cards|कार्ड देखें|कार्ड पहा' : 'Compare careers|करियर तुलना|करिअर तुलना')}
-                    </Button>
-                    <Button variant="secondary" arrow onClick={() => navigate('plan')}>
-                      {t('Make a plan|योजना बनाएँ|योजना बनवा')}
-                    </Button>
-                  </div>
-                  {compare ? (
-                    <div className="table-scroll">
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>{t('Career|करियर|करिअर')}</th>
-                            <th>{t('Course|कोर्स|अभ्यासक्रम')}</th>
-                            <th>{t('Typical years*|सामान्य वर्ष*|साधारण वर्षे*')}</th>
-                            <th>{t('Admission|प्रवेश|प्रवेश')}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {careers
-                            .filter((c) => saved.includes(c.id))
-                            .map((c) => (
-                              <tr key={c.id}>
-                                <td>{t(c.name)}</td>
-                                <td>{c.course}</td>
-                                <td>{c.years}</td>
-                                <td>{t(c.entry)}</td>
-                              </tr>
-                            ))}
-                        </tbody>
-                      </table>
-                      <Notice>
-                        {t(
-                          '*Illustrative durations only; verify chosen course.|*अवधि उदाहरण है; कोर्स की पुष्टि करें।|*कालावधी उदाहरणार्थ आहे; अभ्यासक्रम तपासा.'
-                        )}
-                      </Notice>
-                    </div>
-                  ) : (
-                    <div className="career-grid">
-                      {careers
-                        .filter((c) => saved.includes(c.id))
-                        .map((c) => (
-                          <CareerCard
-                            key={c.id}
-                            career={c}
-                            saved={true}
-                            onToggleSave={save}
-                            onOpen={openCareer}
-                            lang={lang}
-                          />
-                        ))}
-                    </div>
-                  )}
-                  <p className="muted">
-                    {t(
-                      'Saved on this device only. Clearing browser data will remove guest shortlist items.|सिर्फ इस डिवाइस पर सहेजा गया है। ब्राउज़र डेटा हटाने पर सूची मिट सकती है।|फक्त या उपकरणावर जतन केले आहे. ब्राउझर डेटा काढल्यास यादी जाऊ शकते.'
-                    )}
-                  </p>
-                </>
-              ) : (
-                <EmptyState
-                  lang={lang}
-                  icon="♡"
-                  title="Your shortlist is empty|आपकी पसंद सूची खाली है|तुमची निवड यादी रिकामी आहे"
-                  desc="Tap the heart on any career to save it here.|किसी करियर पर दिल दबाकर यहाँ सहेजें।|करिअरवरील हृदय दाबून येथे जतन करा."
-                  action={
-                    <Button arrow onClick={() => navigate('explore')}>
-                      {t('Explore careers|करियर खोजें|करिअर शोधा')}
-                    </Button>
-                  }
-                />
-              )}
-            </>
+            <ShortlistPage lang={lang} shortlist={shortlist} onToggleSave={toggleSave} onNavigate={navigate} />
           )}
 
           {page === 'funding' && (
@@ -1314,174 +1151,76 @@ export default function App() {
                 <section>
                   <h2>{t('Scholarship finder|छात्रवृत्ति खोजें|शिष्यवृत्ती शोधा')}</h2>
                   <div className="pills">
-                    {[
-                      ['all', 'All|सभी|सर्व'],
-                      ['maharashtra', 'Maharashtra|महाराष्ट्र|महाराष्ट्र'],
-                      ['national', 'National|राष्ट्रीय|राष्ट्रीय'],
-                      ['technical', 'Technical|तकनीकी|तांत्रिक']
-                    ].map(([id, n]) => (
-                      <button
-                        type="button"
-                        key={id}
-                        className={fund === id ? 'selected' : ''}
-                        onClick={() => setFund(id)}
-                      >
+                    {[['all', 'All|सभी|सर्व'], ['maharashtra', 'Maharashtra|महाराष्ट्र|महाराष्ट्र'], ['national', 'National|राष्ट्रीय|राष्ट्रीय'], ['technical', 'Technical|तकनीकी|तांत्रिक']].map(([id, n]) => (
+                      <button type="button" key={id} className={fund === id ? 'selected' : ''} onClick={() => setFund(id)}>
                         {t(n)}
                       </button>
                     ))}
                   </div>
-                  {scholarships
-                    .filter((s) => fund === 'all' || s[1] === fund)
-                    .map(([name, id, desc, url]) => (
-                      <article className="scholarship" key={name}>
-                        <div className="tool-icon" aria-hidden="true">
-                          ₹
-                        </div>
-                        <div>
-                          <h3>{name}</h3>
-                          <p>{t(desc)}</p>
-                          <a href={url} target="_blank" rel="noopener noreferrer">
-                            {t('Official portal|आधिकारिक पोर्टल|अधिकृत पोर्टल')} ↗
-                          </a>
+                  {SCHOLARSHIPS_RICH.filter((s) => fund === 'all' || s.scope === fund).map((s) => {
+                    const elig = evaluateScholarshipEligibility(s, profile);
+                    return (
+                      <article className="scholarship" key={s.id}>
+                        <div className="tool-icon" aria-hidden="true">₹</div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <span className={'badge ' + (elig.status === 'unlikely' ? 'warning' : 'info')}>
+                            {elig.status === 'unlikely' ? t('Check criteria|शर्तें जाँचें|अटी तपासा') : t('Verify on portal|पोर्टल जाँचें|पोर्टल तपासा')}
+                          </span>
+                          <h3>{s.name}</h3>
+                          <p>{t(s.desc)}</p>
+                          <div className="pill-links">
+                            <button type="button" className="text-button" onClick={() => navigate('scholarship-detail', { id: s.id })}>
+                              {t('Details & checklist|विवरण व दस्तावेज़|तपशील व कागदपत्रे')} →
+                            </button>
+                            <a href={s.url} target="_blank" rel="noopener noreferrer">
+                              {t('Official portal|आधिकारिक पोर्टल|अधिकृत पोर्टल')} ↗
+                            </a>
+                          </div>
                         </div>
                       </article>
-                    ))}
+                    );
+                  })}
                   <Notice>
-                    {t(
-                      'These are options to investigate, not eligibility results. Verify current schemes, amounts, terms and deadlines on official portals. Ask your college about fee waivers.|ये खोजने के विकल्प हैं, पात्रता परिणाम नहीं। पोर्टल पर वर्तमान योजना, राशि, शर्तें और समयसीमा जाँचें। कॉलेज से फीस छूट पूछें।|हे शोधाचे पर्याय आहेत, पात्रता निकाल नाहीत. पोर्टलवर चालू योजना, रक्कम, अटी व अंतिम तारीख तपासा. महाविद्यालयात शुल्क सवलत विचारा.'
-                    )}
+                    {t('These are options to investigate, not confirmed eligibility results. Income caps, schemes, amounts and deadlines must be verified on official portals.|ये खोजने के विकल्प हैं, पक्की पात्रता नहीं। आय सीमा, राशि और तिथियाँ आधिकारिक पोर्टल पर जाँचें।|हे शोधाचे पर्याय आहेत, निश्चित पात्रता नाही. उत्पन्न मर्यादा, रक्कम व तारखा अधिकृत पोर्टलवर तपासा.')}
                   </Notice>
                 </section>
 
                 <section className="panel calculator">
-                  <div className="large-icon" aria-hidden="true">
-                    ₹
-                  </div>
+                  <div className="large-icon" aria-hidden="true">₹</div>
                   <h2>{t('Fee calculator|फीस कैलकुलेटर|शुल्क गणक')}</h2>
-                  <p>
-                    {t(
-                      'Estimate annual costs after expected aid.|अनुमानित सहायता के बाद सालाना खर्च।|अपेक्षित मदतीनंतर वार्षिक खर्चाचा अंदाज.'
-                    )}
-                  </p>
-                  {[
-                    ['Annual tuition (₹)|सालाना फीस (₹)|वार्षिक शुल्क (₹)', fee, setFee],
-                    ['Other costs (₹)|अन्य खर्च (₹)|इतर खर्च (₹)', other, setOther],
-                    ['Expected aid (₹)|अनुमानित मदद (₹)|अपेक्षित मदत (₹)', aid, setAid]
-                  ].map(([n, v, set], i) => (
+                  <p>{t('Estimate annual costs after expected aid.|अनुमानित सहायता के बाद सालाना खर्च।|अपेक्षित मदतीनंतर वार्षिक खर्चाचा अंदाज.')}</p>
+                  {[['Annual tuition (₹)|सालाना फीस (₹)|वार्षिक शुल्क (₹)', fee, setFee], ['Other costs (₹)|अन्य खर्च (₹)|इतर खर्च (₹)', other, setOther], ['Expected aid (₹)|अनुमानित मदद (₹)|अपेक्षित मदत (₹)', aid, setAid]].map(([n, v, set], i) => (
                     <label className="field" key={i}>
                       {t(n)}
-                      <input
-                        type="number"
-                        min="0"
-                        max="100000000"
-                        inputMode="numeric"
-                        value={v}
-                        onChange={(e) =>
-                          set(
-                            e.target.value === ''
-                              ? ''
-                              : String(Math.max(0, Math.min(100000000, Number(e.target.value) || 0)))
-                          )
-                        }
-                      />
+                      <input type="number" min="0" max="100000000" inputMode="numeric" value={v} onChange={(e) => set(e.target.value === '' ? '' : String(Math.max(0, Math.min(100000000, Number(e.target.value) || 0))))} />
                     </label>
                   ))}
                   <div className="fee-result">
-                    <span>
-                      {t(
-                        'Estimated remaining annual cost|अनुमानित शेष वार्षिक खर्च|अंदाजित उर्वरित वार्षिक खर्च'
-                      )}
-                    </span>
+                    <span>{t('Estimated remaining annual cost|अनुमानित शेष वार्षिक खर्च|अंदाजित उर्वरित वार्षिक खर्च')}</span>
                     <strong>{currency(remaining)}</strong>
                     <ProgressBar value={+aid} max={+fee + +other} />
-                    <small>
-                      {t(
-                        'Aid coverage shown in purple.|सहायता बैंगनी में दिखाई गई है।|मदत जांभळ्या रंगात दर्शवली आहे.'
-                      )}
-                    </small>
+                    <small>{t('Aid coverage shown in purple.|सहायता बैंगनी में दिखाई गई है।|मदत जांभळ्या रंगात दर्शवली आहे.')}</small>
                   </div>
-                  <Notice>
-                    {t(
-                      'Estimate only; aid may not cover every cost and is not guaranteed.|सिर्फ अनुमान; मदद हर खर्च को नहीं ढक सकती और निश्चित नहीं है।|फक्त अंदाज; मदत सर्व खर्चासाठी मिळेलच असे नाही.'
-                    )}
-                  </Notice>
+                  <Notice>{t('Estimate only; aid may not cover every cost and is not guaranteed.|सिर्फ अनुमान; मदद हर खर्च को नहीं ढक सकती और निश्चित नहीं है।|फक्त अंदाज; मदत सर्व खर्चासाठी मिळेलच असे नाही.')}</Notice>
                 </section>
               </div>
             </>
           )}
 
           {page === 'plan' && (
-            <>
-              <PageHeader
-                lang={lang}
-                title="Your 30-day action plan|आपकी 30-दिन की योजना|तुमची 30 दिवसांची योजना"
-                desc="One small step at a time.|एक समय में एक छोटा कदम।|एका वेळी एक छोटे पाऊल."
-              />
-              <div className="panel plan-progress">
-                <div>
-                  <h2>{t('Your progress|आपकी प्रगति|तुमची प्रगती')}</h2>
-                  <p>
-                    {checks.length}/{totalTasks} {t('tasks completed|कार्य पूरे|कामे पूर्ण')}
-                  </p>
-                </div>
-                <strong>{progress}%</strong>
-                <ProgressBar value={progress} max={100} />
-              </div>
-              <div className="week-grid">
-                {weeks.map(([name, tasks], i) => (
-                  <section className="panel week" key={i}>
-                    <span className="week-label">
-                      {t('Week|सप्ताह|आठवडा')} {i + 1}
-                    </span>
-                    <h2>{t(name)}</h2>
-                    {tasks.map((task, j) => {
-                      const id = i + '-' + j;
-                      return (
-                        <label className="task" key={id}>
-                          <input
-                            type="checkbox"
-                            checked={checks.includes(id)}
-                            onChange={() =>
-                              setChecks((c) =>
-                                c.includes(id) ? c.filter((x) => x !== id) : [...c, id]
-                              )
-                            }
-                          />
-                          <span>{t(task)}</span>
-                        </label>
-                      );
-                    })}
-                  </section>
-                ))}
-              </div>
-              <div className="panel">
-                <h2>{t('My final plan|मेरी अंतिम योजना|माझी अंतिम योजना')}</h2>
-                {[
-                  'One career to explore|एक करियर चुनें|एक करिअर निवडा',
-                  'One course|एक कोर्स|एक अभ्यासक्रम',
-                  'One action today|आज का एक कदम|आजची एक कृती'
-                ].map((n, i) => (
-                  <label className="field" key={i}>
-                    {t(n)}
-                    <input
-                      value={plan[i]}
-                      onChange={(e) =>
-                        setPlan((p) => p.map((s, j) => (i === j ? e.target.value : s)))
-                      }
-                      maxLength={200}
-                    />
-                  </label>
-                ))}
-                <p className="muted">
-                  {t(
-                    'Saved on this device only.|सिर्फ इस डिवाइस पर सहेजा गया है।|फक्त या उपकरणावर जतन केले आहे.'
-                  )}
-                </p>
-                <Button variant="secondary" onClick={() => window.print()}>
-                  {t('Print / save as PDF|प्रिंट / PDF सहेजें|प्रिंट / PDF जतन करा')}
-                </Button>
-              </div>
-            </>
+            <JourneyPage
+              lang={lang}
+              checks={checks}
+              setChecks={setChecks}
+              plan={plan}
+              setPlan={setPlan}
+              goals={goals}
+              onAddGoal={addGoal}
+              onToggleGoalDone={toggleGoalDone}
+              onDeleteGoal={deleteGoal}
+              roadProgress={roadProgress}
+              onNavigate={navigate}
+            />
           )}
 
           {page === 'myth' && (
@@ -1495,99 +1234,68 @@ export default function App() {
               <div className="panel quiz-panel">
                 <div className="quiz-meta">
                   <span>{t('Career myths|करियर मिथक|करिअर गैरसमज')}</span>
-                  <span>
-                    {mythIndex + 1}/{myths.length}
-                  </span>
+                  <span>{safeMythIndex + 1}/{MYTHS_RICH.length}</span>
                 </div>
-                <ProgressBar value={mythIndex + 1} max={myths.length} />
-                <h2>{t(myths[mythIndex][0])}</h2>
+                <ProgressBar value={safeMythIndex + 1} max={MYTHS_RICH.length} />
+                <h2>{t(MYTHS_RICH[safeMythIndex].statement)}</h2>
                 <div className="myth-buttons">
-                  {[
-                    [false, 'Myth|मिथक|गैरसमज'],
-                    [true, 'Fact|सच|सत्य']
-                  ].map(([val, label]) => (
+                  {[[false, 'Myth|मिथक|गैरसमज'], [true, 'Fact|सच|सत्य']].map(([val, label]) => (
                     <button
                       type="button"
                       key={String(val)}
-                      disabled={mythAnswers[mythIndex] !== undefined}
+                      disabled={mythAnswers[safeMythIndex] !== undefined}
                       className={val ? 'fact' : 'myth'}
-                      onClick={() => setMythAnswers((a) => ({ ...a, [mythIndex]: val }))}
+                      onClick={() => setMythAnswers((a) => ({ ...a, [safeMythIndex]: val }))}
                     >
                       {t(label)}
                     </button>
                   ))}
                 </div>
-                {mythAnswers[mythIndex] !== undefined && (
+                {mythAnswers[safeMythIndex] !== undefined && (
                   <div className="feedback" role="status">
-                    <strong>
-                      {t(
-                        mythAnswers[mythIndex] === myths[mythIndex][1]
-                          ? 'Correct!|सही!|बरोबर!'
-                          : 'Not quite.|पूरी तरह सही नहीं।|अगदी बरोबर नाही.'
-                      )}
-                    </strong>
-                    <p>{t(myths[mythIndex][2])}</p>
+                    <strong>{t(mythAnswers[safeMythIndex] === MYTHS_RICH[safeMythIndex].isFact ? 'Correct!|सही!|बरोबर!' : 'Not quite.|पूरी तरह सही नहीं।|अगदी बरोबर नाही.')}</strong>
+                    <p>{t(MYTHS_RICH[safeMythIndex].explanation)}</p>
+                    {MYTHS_RICH[safeMythIndex].sourceUrl && (
+                      <small>
+                        {t('Reference|स्रोत|संदर्भ')}:{' '}
+                        <a href={MYTHS_RICH[safeMythIndex].sourceUrl} target="_blank" rel="noopener noreferrer">
+                          {MYTHS_RICH[safeMythIndex].sourceLabel} ↗
+                        </a>
+                      </small>
+                    )}
+                    {MYTHS_RICH[safeMythIndex].relatedCareers?.length > 0 && (
+                      <div className="pill-links" style={{ marginTop: 8 }}>
+                        {MYTHS_RICH[safeMythIndex].relatedCareers.map((cid) => {
+                          const c = careers.find((x) => x.id === cid);
+                          return c ? (
+                            <button type="button" key={cid} className="chip-link" onClick={() => openCareer(c)}>
+                              {t(c.name)} →
+                            </button>
+                          ) : null;
+                        })}
+                      </div>
+                    )}
                   </div>
                 )}
                 <div className="quiz-controls">
-                  <Button
-                    variant="secondary"
-                    disabled={mythIndex === 0}
-                    onClick={() => setMythIndex((i) => i - 1)}
-                  >
+                  <Button variant="secondary" disabled={safeMythIndex === 0} onClick={() => setMythIndex((i) => i - 1)}>
                     ← {t('Back|पीछे|मागे')}
                   </Button>
-                  {mythIndex < myths.length - 1 ? (
-                    <Button
-                      arrow
-                      disabled={mythAnswers[mythIndex] === undefined}
-                      onClick={() => setMythIndex((i) => i + 1)}
-                    >
+                  {safeMythIndex < MYTHS_RICH.length - 1 ? (
+                    <Button arrow disabled={mythAnswers[safeMythIndex] === undefined} onClick={() => setMythIndex((i) => i + 1)}>
                       {t('Next|आगे|पुढे')}
                     </Button>
                   ) : (
-                    mythAnswers[mythIndex] !== undefined && (
-                      <Button
-                        onClick={() => {
-                          setMythIndex(0);
-                          setMythAnswers({});
-                        }}
-                      >
+                    mythAnswers[safeMythIndex] !== undefined && (
+                      <Button onClick={() => { setMythIndex(0); setMythAnswers({}); }}>
                         {t('Play again|फिर खेलें|पुन्हा खेळा')}
                       </Button>
                     )
                   )}
                 </div>
-                {Object.keys(mythAnswers).length === myths.length && (
-                  <p>
-                    {t('Final score|अंतिम स्कोर|अंतिम गुण')}:{' '}
-                    {myths.filter((m, i) => mythAnswers[i] === m[1]).length}/{myths.length}
-                  </p>
+                {Object.keys(mythAnswers).length === MYTHS_RICH.length && (
+                  <p>{t('Final score|अंतिम स्कोर|अंतिम गुण')}: {MYTHS_RICH.filter((m, i) => mythAnswers[i] === m.isFact).length}/{MYTHS_RICH.length}</p>
                 )}
-              </div>
-            </>
-          )}
-
-          {page === 'skills' && (
-            <>
-              <PageHeader
-                lang={lang}
-                title="Skills you can learn today|आज से सीखने के कौशल|आजपासून शिकण्याची कौशल्ये"
-                desc="Build useful skills no matter which career you choose.|चाहे जो करियर चुनें, उपयोगी कौशल विकसित करें।|कोणतेही करिअर निवडा, उपयुक्त कौशल्ये विकसित करा."
-              />
-              {exploreTabs}
-              <div className="tool-grid">
-                {skillList.map(([n, d], i) => (
-                  <article className="tool-card" key={i}>
-                    <span className="tool-icon" aria-hidden="true">
-                      {['⌘', '▦', '◎', '↗', '✦'][i]}
-                    </span>
-                    <div>
-                      <h3>{t(n)}</h3>
-                      <p>{t(d)}</p>
-                    </div>
-                  </article>
-                ))}
               </div>
             </>
           )}
@@ -1601,36 +1309,43 @@ export default function App() {
               />
               {opportunitiesTabs}
               <div className="career-grid">
-                {exams.map((ex) => (
+                {EXAMS_RICH.map((ex) => (
                   <article key={ex.id} className="career-card">
+                    <span className={'badge ' + (ex.isOfficialInfo ? 'success' : '')}>
+                      {ex.isOfficialInfo ? t('Official portal|आधिकारिक पोर्टल|अधिकृत पोर्टल') : t('Route overview|मार्ग सारांश|मार्ग आढावा')}
+                    </span>
                     <h3>{ex.name}</h3>
                     <p>{t(ex.desc)}</p>
-                    {ex.url ? (
-                      <a href={ex.url} target="_blank" rel="noopener noreferrer">
-                        {t('Official site|आधिकारिक साइट|अधिकृत संकेतस्थळ')} ↗
-                      </a>
-                    ) : (
-                      <small>
-                        {t(
-                          'Check institution-specific website|संस्थान की आधिकारिक वेबसाइट देखें|संस्थेचे अधिकृत संकेतस्थळ पहा'
-                        )}
-                      </small>
-                    )}
+                    <div className="pill-links">
+                      <button type="button" className="text-button" onClick={() => navigate('exam-detail', { id: ex.id })}>
+                        {t('View guide|गाइड देखें|मार्गदर्शक पहा')} →
+                      </button>
+                      {ex.url && (
+                        <a href={ex.url} target="_blank" rel="noopener noreferrer">
+                          {t('Official site|आधिकारिक साइट|अधिकृत संकेतस्थळ')} ↗
+                        </a>
+                      )}
+                    </div>
                   </article>
                 ))}
               </div>
-              <Notice>
-                {t(
-                  'Always confirm current eligibility, exams and dates on the official institution or exam website.|वर्तमान पात्रता, परीक्षा और तारीख आधिकारिक वेबसाइट से जाँचें।|चालू पात्रता, परीक्षा व तारखा अधिकृत संकेतस्थळावर तपासा.'
-                )}
-              </Notice>
+              <Notice>{t('Always confirm current eligibility, exams and dates on the official institution or exam website.|वर्तमान पात्रता, परीक्षा और तारीख आधिकारिक वेबसाइट से जाँचें।|चालू पात्रता, परीक्षा व तारखा अधिकृत संकेतस्थळावर तपासा.')}</Notice>
             </>
           )}
 
+          {page === 'admin' && (
+            <AdminPage
+              lang={lang}
+              evalEvents={evalEvents}
+              assessmentComplete={result}
+              shortlistCount={totalSavedCount}
+              goalsCount={goals.length}
+              activeRoadmapsCount={activeRoadmapsCount}
+            />
+          )}
+
           <footer>
-            {t(
-              'Disha · A community career guidance project|दिशा · सामुदायिक करियर मार्गदर्शन परियोजना|दिशा · समुदाय करिअर मार्गदर्शन प्रकल्प'
-            )}{' '}
+            {t('Disha · A community career guidance project|दिशा · सामुदायिक करियर मार्गदर्शन परियोजना|दिशा · समुदाय करिअर मार्गदर्शन प्रकल्प')}{' '}
             <span>·</span>{' '}
             <button type="button" className="text-button" onClick={resetAllData}>
               {t('Reset my data|मेरा डेटा हटाएँ|माझा डेटा काढा')}

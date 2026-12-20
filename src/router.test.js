@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseRoute, buildHash, navGroupForRoute } from './router.js';
 
-test('router parses canonical paths, aliases, params and query strings', () => {
+test('router parses canonical paths, detail routes, aliases and query strings', () => {
   assert.deepEqual(parseRoute(''), { name: 'home', params: {}, query: {} });
   assert.deepEqual(parseRoute('#/'), { name: 'home', params: {}, query: {} });
   assert.deepEqual(parseRoute('#/explore?pathway=science'), {
@@ -15,22 +15,35 @@ test('router parses canonical paths, aliases, params and query strings', () => {
     params: { id: 'software' },
     query: {}
   });
-  assert.deepEqual(parseRoute('#/journey'), { name: 'plan', params: {}, query: {} });
-  assert.deepEqual(parseRoute('#/opportunities'), { name: 'funding', params: {}, query: {} });
-  assert.deepEqual(parseRoute('#/pulse?field=tech'), {
-    name: 'news',
-    params: {},
-    query: { field: 'tech' }
+  assert.deepEqual(parseRoute('#/courses/bca'), {
+    name: 'course-detail',
+    params: { id: 'bca' },
+    query: {}
   });
+  assert.deepEqual(parseRoute('#/scholarships/mahadbt'), {
+    name: 'scholarship-detail',
+    params: { id: 'mahadbt' },
+    query: {}
+  });
+  assert.deepEqual(parseRoute('#/exams/neet-ug'), {
+    name: 'exam-detail',
+    params: { id: 'neet-ug' },
+    query: {}
+  });
+  assert.deepEqual(parseRoute('#/colleges'), { name: 'colleges', params: {}, query: {} });
+  assert.deepEqual(parseRoute('#/admin'), { name: 'admin', params: {}, query: {} });
   assert.deepEqual(parseRoute('#/unknown-page'), { name: 'home', params: {}, query: {} });
 });
 
 test('router builds canonical hashes and maps nav groups', () => {
   assert.equal(buildHash('home'), '#/');
   assert.equal(buildHash('detail', { id: 'uiux' }), '#/careers/uiux');
+  assert.equal(buildHash('course-detail', { id: 'bca' }), '#/courses/bca');
+  assert.equal(buildHash('scholarship-detail', { id: 'mahadbt' }), '#/scholarships/mahadbt');
+  assert.equal(buildHash('exam-detail', { id: 'neet-ug' }), '#/exams/neet-ug');
   assert.equal(buildHash('search', {}, { q: 'NEET', empty: '' }), '#/search?q=NEET');
-  assert.equal(navGroupForRoute('detail'), 'explore');
-  assert.equal(navGroupForRoute('quiz'), 'discover');
-  assert.equal(navGroupForRoute('exams'), 'funding');
-  assert.equal(navGroupForRoute('news'), 'news');
+  assert.equal(navGroupForRoute('course-detail'), 'explore');
+  assert.equal(navGroupForRoute('colleges'), 'explore');
+  assert.equal(navGroupForRoute('scholarship-detail'), 'funding');
+  assert.equal(navGroupForRoute('exam-detail'), 'funding');
 });
