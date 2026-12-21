@@ -783,3 +783,228 @@
   .stream-card { border-right: 0; }
   .welcome-copy { padding: 20px 18px; }
 }
+
+/* ==========================================
+   TEXT VISIBILITY & CONTRAST FIXES
+   LIGHT AND DARK MODE
+========================================== */
+
+:root {
+  --ink-on-bright: #161412;
+  --ink-on-dark: #ffffff;
+}
+
+/* Scholarship badges — VERIFY ON PORTAL */
+.badge.info {
+  background: var(--lime);
+  color: var(--ink-on-bright);
+  border-color: var(--ink-on-bright);
+}
+
+.badge.coral,
+.badge.pink.coral {
+  color: var(--ink-on-bright);
+}
+
+/* Bright page banners */
+.page-banner.theme-assess,
+.page-banner.theme-skills,
+.page-banner.theme-journey,
+.page-banner.theme-shortlist {
+  color: var(--ink-on-bright);
+}
+
+.page-banner h1,
+.page-banner h2,
+.page-banner h3,
+.page-banner p,
+.page-banner small,
+.page-banner .eyebrow {
+  color: inherit;
+  opacity: 1;
+}
+
+/* Homepage bento cards */
+.bento-card.bento-assess {
+  color: var(--ink-on-bright);
+}
+
+.bento-card h3,
+.bento-card p,
+.bento-card small,
+.bento-card .bento-tag {
+  color: inherit;
+  opacity: 1;
+}
+
+/* Career pathway cards */
+.stream-card:nth-child(3),
+.stream-card:nth-child(4) {
+  color: var(--ink-on-bright);
+}
+
+.stream-card .stream-icon {
+  color: var(--ink-on-bright);
+}
+
+.stream-card h3,
+.stream-card p,
+.stream-card small {
+  color: inherit;
+  opacity: 1;
+}
+
+/* Career detail banners */
+.detail-hero.dom-creative,
+.detail-hero.dom-health,
+.detail-hero.dom-social {
+  color: var(--ink-on-bright);
+}
+
+.detail-hero h1,
+.detail-hero h2,
+.detail-hero h3,
+.detail-hero p {
+  color: inherit;
+  opacity: 1;
+}
+
+/* Buttons on bright backgrounds */
+.detail-hero .primary,
+.welcome-v2 .primary,
+.secondary:hover:not(:disabled),
+.chip-link:hover,
+.auto-dropdown button:hover {
+  color: var(--ink-on-bright);
+}
+
+/* Coloured icons and labels */
+.tool-icon,
+.large-icon,
+.gold,
+.pink,
+.domain-icon.social,
+.domain-icon.creative,
+.domain-icon.health,
+.assessment-link > span,
+.nav-count,
+.save-button.is-saved {
+  color: var(--ink-on-bright);
+}
+
+/* Myth or Fact card */
+.mini-myth,
+.mini-myth h3,
+.mini-myth p,
+.mini-myth .eyebrow,
+.mini-myth .text-button,
+.mini-myth .text-button:hover {
+  color: var(--ink-on-bright);
+}
+
+/* Milestones and quiz labels */
+.quiz-facts span,
+.milestone-number,
+.completion-pill,
+.choice.chosen,
+.subject.chosen,
+.mini-btn.active,
+.fact {
+  color: var(--ink-on-bright);
+}
+
+/* Fee calculator result */
+.fee-result span,
+.fee-result strong,
+.fee-result small {
+  color: #ffffff;
+}
+
+/* Improve orange and coral text on light paper */
+.quiz-meta,
+.milestone-time {
+  color: #a63d12;
+}
+
+.news-kicker {
+  color: #a61133;
+}
+
+/* ==========================================
+   DARK MODE SPECIFIC FIXES
+========================================== */
+
+[data-theme="dark"] .badge.info,
+[data-theme="dark"] .badge.coral {
+  color: #161412;
+}
+
+[data-theme="dark"] .hero-photo-caption {
+  background: #0d0b12;
+  color: #f4efe6;
+}
+
+[data-theme="dark"] .skip-link {
+  color: #161412;
+}
+
+[data-theme="dark"] .detail-hero .primary {
+  color: #161412;
+}
+
+[data-theme="dark"] .h-scroll-card,
+[data-theme="dark"] .h-scroll-card h3,
+[data-theme="dark"] .h-scroll-card p,
+[data-theme="dark"] .h-scroll-card small,
+[data-theme="dark"] .h-scroll-card .text-button {
+  color: #161412;
+}
+
+[data-theme="dark"] .mini-myth,
+[data-theme="dark"] .mini-myth h3,
+[data-theme="dark"] .mini-myth p,
+[data-theme="dark"] .mini-myth .eyebrow,
+[data-theme="dark"] .mini-myth .text-button,
+[data-theme="dark"] .mini-myth .text-button:hover {
+  color: #161412;
+}
+
+[data-theme="dark"] .family-pill span {
+  color: #cebaff;
+}
+
+[data-theme="dark"] .family-pill.selected span,
+[data-theme="dark"] .family-pill.selected small {
+  color: var(--lime);
+}
+
+[data-theme="dark"] .external-result h3 a {
+  color: #7ab8ff;
+}
+
+[data-theme="dark"] .plan-progress strong {
+  color: #5eead4;
+}
+
+[data-theme="dark"] .quiz-meta,
+[data-theme="dark"] .milestone-time {
+  color: #ff986f;
+}
+
+[data-theme="dark"] .news-kicker {
+  color: #ff9dab;
+}
+
+[data-theme="dark"] .fee-result span {
+  color: #ffffff;
+}
+
+/* Keep selected options visible on hover */
+[data-theme="dark"] .pills button.selected:hover,
+[data-theme="dark"] .hub-tabs button.active:hover,
+[data-theme="dark"] .choice.chosen:hover,
+[data-theme="dark"] .subject.chosen:hover,
+[data-theme="dark"] .mini-btn.active:hover {
+  background: var(--lime);
+  color: #161412;
+}

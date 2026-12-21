@@ -112,7 +112,25 @@ w.eval(
 );
 await tick();
 
-contains('Find a path that feels like you.');
+// First-time visitor sees onboarding automatically -> test Skip & Replay
+contains('Your future has more possibilities than you think.');
+await click([...d.querySelectorAll('.ob-topbar .text-button')].find((b) => b.textContent.includes('Skip tour')));
+assert.equal(JSON.parse(w.localStorage.getItem('disha-onboarding-v1')).status, 'skipped');
+contains('Find a path that feels like');
+// Test replay button opens tour cleanly and language selection updates copy
+await click([...d.querySelectorAll('.sidebar button')].find((b) => b.textContent.includes('Replay tour')));
+contains('Your future has more possibilities than you think.');
+await click(d.querySelector('.ob-footer .primary'));
+contains('What language would you like to explore in?');
+await click([...d.querySelectorAll('.ob-choice-card')].find((b) => b.textContent.includes('हिन्दी')));
+contains('आप किस भाषा में खोजना चाहते हैं?');
+await click([...d.querySelectorAll('.ob-choice-card')].find((b) => b.textContent.includes('English')));
+await click(d.querySelector('.ob-footer .primary'));
+contains('Which class are you in?');
+await click([...d.querySelectorAll('.ob-choice-card')].find((b) => b.textContent.includes('Class 11')));
+assert.equal(JSON.parse(w.localStorage.getItem('disha-grade')), '11');
+await click([...d.querySelectorAll('.ob-topbar .text-button')].find((b) => b.textContent.includes('Skip tour')));
+
 contains('Explore interests');
 contains('Your pace. Your path.');
 
