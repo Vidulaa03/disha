@@ -149,6 +149,35 @@ for (const [i, expected] of [[0,'A ·'],[1,'D ·'],[2,'B ·'],[3,'E ·'],[4,'G �
   await nav('Home');
 }
 
+// Regression: stream-specific display, career detail, back navigation and missing links.
+await nav('Explore');
+const commerce = [...d.querySelectorAll('.pills button')].find(b=>b.textContent.trim()==='Commerce');
+assert.ok(commerce, 'Commerce pathway filter exists');
+await click(commerce);
+assert.equal(new URLSearchParams(w.location.hash.split('?')[1]).get('pathway'),'commerce');
+for (const [title, pattern] of [['Data Analyst',/B.Com/],['Cybersecurity Analyst',/BCA/]]) {
+  const card = [...d.querySelectorAll('.career-card')].find(c=>c.querySelector('h3')?.textContent===title);
+  assert.ok(card,title+' appears');
+  assert.match(card.querySelector('.course-label').textContent,pattern);
+  assert.doesNotMatch(card.querySelector('.course-label').textContent,/B.Tech|B.E\./);
+}
+const dataCard=[...d.querySelectorAll('.career-card')].find(c=>c.querySelector('h3')?.textContent==='Data Analyst');
+await click(dataCard.querySelector('.text-button'));
+contains('Selected pathway');
+contains('B.Com / BBA / eligible BCA');
+assert.equal(new URLSearchParams(w.location.hash.split('?')[1]).get('pathway'),'commerce');
+await click(d.querySelector('.back'));
+assert.ok(w.location.hash.includes('pathway=commerce'));
+w.location.hash='#/courses/missing-course';
+await tick();
+contains('Item not found');
+w.location.hash='#/careers/%zz';
+await tick();
+contains('Career not found');
+w.location.hash='#/journey';
+await tick();
+await nav('Home');
+
 // Legacy Explore + Shortlist v2 sync
 await nav('Explore');
 assert.equal(w.location.hash, '#/explore');

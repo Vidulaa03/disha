@@ -96,7 +96,7 @@ export default function ShortlistPage({ lang, shortlist, onToggleSave, onNavigat
                         <tr key={c.id}>
                           <td><strong>{t(c.name)}</strong></td>
                           <td>{c.streams.map((sid) => t(streams.find((s) => s.id === sid)?.name || sid)).join(', ')}</td>
-                          <td>{c.course}</td>
+                          <td>{c.ugDegrees?.join(" / ") || c.course}</td>
                           <td>{c.years}</td>
                           <td>{t(c.entry)}</td>
                         </tr>

@@ -1,3 +1,4 @@
+import { educationForCareer, EDUCATION_SOURCES } from './educationRoutes.js';
 // 16-Family Career Taxonomy (A–P) + Interdisciplinary Subject Combos + Profile Builder.
 // Honest metadata: NO fabricated salaries, employment forecasts, or unverified licensing claims.
 
@@ -153,6 +154,17 @@ export function defineCareer(raw) {
   const desc = raw.desc;
   const skills = raw.skills || [];
   const subjects = raw.subjects || [];
+  const education = educationForCareer(raw.id);
+  const streamRoutes = education.routes;
+  const routeList = Object.values(streamRoutes);
+  const degrees = [...new Set(routeList.map(r => r.course))];
+  const official = [];
+  if(routeList.some(r => r.courseIds.includes('bca'))) official.push(EDUCATION_SOURCES.bca);
+  if(routeList.some(r => r.courseIds.includes('btech-cs'))) official.push(EDUCATION_SOURCES.engineering);
+  if(routeList.some(r => r.courseIds.includes('barch'))) official.push(EDUCATION_SOURCES.architecture);
+  if(raw.id === 'commercial-pilot') official.push(EDUCATION_SOURCES.pilot);
+  if(routeList.some(r => r.courseIds.includes('llb'))) official.push(EDUCATION_SOURCES.law);
+  if(['indian-army','indian-navy','indian-air-force'].includes(raw.id)) official.push(EDUCATION_SOURCES.nda);
 
   return {
     id: raw.id,
@@ -165,7 +177,8 @@ export function defineCareer(raw) {
     familyName: family.name,
     subcategory: raw.sub || family.name,
     industry: raw.industry || family.name,
-    streams: raw.streams || def.streams,
+    streams: Object.keys(streamRoutes),
+    streamRoutes,
     desc: raw.descI18n || desc,
     description: desc,
     whatTheyDo: raw.whatTheyDo || desc,
@@ -174,11 +187,11 @@ export function defineCareer(raw) {
       'Collaborate with teammates, review evidence or feedback, and continuously update skills.'
     ],
     subjects,
-    ugDegrees: raw.ug || def.ugDegrees,
-    pgDegrees: raw.pg || def.pgDegrees,
-    course: (raw.ug || def.ugDegrees)[0],
-    years: raw.years || '3–4',
-    entry: raw.entry || `Check current institutional admission, subject prerequisites, and exam requirements for ${(raw.ug || def.ugDegrees)[0]}.`,
+    ugDegrees: degrees,
+    pgDegrees: education.pg,
+    course: degrees[0],
+    years: raw.years || 'Varies by route',
+    entry: raw.entry || 'Select a pathway below; verify actual subject, admission, and qualification criteria with the institution or recruiting authority.',
     skills,
     skillsText: skills.join(', '),
     tools: raw.tools || [],
@@ -188,12 +201,12 @@ export function defineCareer(raw) {
     related: raw.related || [],
     workEnvironment: raw.env || def.workEnvironment,
     isRegulated: Boolean(raw.regulated),
-    licensingNote: raw.license || (raw.regulated ? 'Regulated profession: requires recognized qualification and official council registration/licensing.' : 'Generally not restricted by a single statutory license; verify role-specific certifications.'),
-    pathways: raw.pathways || (raw.streams || def.streams).map((s) => `${s} stream → relevant UG degree or diploma → practical portfolio / internship`),
+    licensingNote: education.regulatoryNote || raw.license || (raw.regulated ? 'Regulated profession: requires recognized qualification and official council registration/licensing.' : 'Generally not restricted by a single statutory license; verify role-specific certifications.'),
+    pathways: raw.pathways || ['Compare the education routes and check eligibility for your chosen institution.', 'Complete the relevant qualification and required practical or professional training.', 'Build role-specific experience and apply for appropriate entry positions.'],
     status: raw.emerging ? 'emerging' : 'established',
     synonyms: raw.syn || [],
     tags: Array.from(new Set([family.id, raw.sub, raw.industry, raw.emerging ? 'emerging' : 'established', ...(raw.tags || [])].filter(Boolean))),
-    references: raw.refs || def.references,
+    references: [...new Map([...(raw.refs || def.references),...official].map(r=>[r.url,r])).values()],
     examIds: raw.examIds || [],
     salaryNote: null, // Never invent salary figures
     employmentOutlookNote: raw.emerging

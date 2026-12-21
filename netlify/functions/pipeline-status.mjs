@@ -7,15 +7,15 @@ export const handler = async (event) => {
     return {
       statusCode: 200,
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
-      body: JSON.stringify(getPipelineSnapshot())
+      body: JSON.stringify({ ...getPipelineSnapshot(), manualSyncAllowed: false })
     };
   }
 
   if (method === 'POST') {
     const secret = process.env.SYNC_CRON_SECRET;
-    if (secret) {
+    {
       const provided = event.headers?.['x-sync-secret'] || event.headers?.authorization?.replace(/^Bearer\s+/i, '');
-      if (provided !== secret) {
+      if (!secret || provided !== secret) {
         return {
           statusCode: 401,
           headers: { 'Content-Type': 'application/json' },
@@ -36,7 +36,7 @@ export const handler = async (event) => {
     return {
       statusCode: 200,
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
-      body: JSON.stringify({ results, snapshot: getPipelineSnapshot() })
+      body: JSON.stringify({ results, snapshot: { ...getPipelineSnapshot(), manualSyncAllowed: false } })
     };
   }
 

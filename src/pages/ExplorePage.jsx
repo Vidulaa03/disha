@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { pathwayLabel, getStreamRoute, careerMatchesStream } from '../data/careers/educationRoutes.js';
 import { tr, streams } from '../data.js';
 import {
   ALL_CAREERS,
@@ -33,6 +34,7 @@ export default function ExplorePage({
   const [onlyRegulated, setOnlyRegulated] = useState(false);
   const [comboSubjects, setComboSubjects] = useState([]);
   const [limit, setLimit] = useState(24);
+  useEffect(() => { setLimit(24); }, [filter, domainFilter, familyFilter, interestFilter, statusFilter, onlyRegulated, comboSubjects, search]);
 
   const comboMatches = useMemo(
     () => (comboSubjects.length ? getInterdisciplinaryCareers(comboSubjects) : []),
@@ -43,7 +45,7 @@ export default function ExplorePage({
     const q = search.trim().toLowerCase();
     return ALL_CAREERS.filter((c) => {
       if (!matchesInterestCategory(c, interestFilter)) return false;
-      if (filter !== 'all' && !c.streams.includes(filter)) return false;
+      if (!careerMatchesStream(c, filter)) return false;
       if (domainFilter !== 'all' && c.domain !== domainFilter) return false;
       if (familyFilter !== 'all' && c.family !== familyFilter) return false;
       if (statusFilter !== 'all' && c.status !== statusFilter) return false;
@@ -232,8 +234,9 @@ export default function ExplorePage({
             </div>
             <h3>{t(c.name)}</h3>
             <p>{t(c.desc)}</p>
-            <div className="course-label">{c.course}</div>
-            <button type="button" className="text-button" onClick={() => onOpenCareer(c)}>
+            <div className="course-label">{filter === 'all' ? 'Example route: ' : ''}{pathwayLabel(c,filter)}</div>
+            {getStreamRoute(c,filter) && <small className="muted">{getStreamRoute(c,filter).kind + ' — check eligibility'}</small>}
+            <button type="button" className="text-button" onClick={() => onOpenCareer(c, filter)}>
               {t('View profile & pathway|प्रोफाइल और रास्ता देखें|प्रोफाइल व मार्ग पहा')} →
             </button>
           </article>

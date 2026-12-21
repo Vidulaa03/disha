@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { ALL_CAREERS } from '../data/careers/index.js';
 import { tr, streams } from '../data.js';
 import { searchGrouped, SEARCH_TYPES } from '../engine/search.js';
 import { getAutocompleteSuggestions } from '../engine/queryIntent.js';
@@ -35,10 +36,13 @@ export default function SearchPage({
   const [scope, setScope] = useState('all');
   const [visibleCap, setVisibleCap] = useState(18);
 
+  const externalRequest = useRef(0);
   // External live discovery state
   const [extState, setExtState] = useState({ status: 'idle', items: [], provider: null, retrievedAt: null, webConfigured: false });
 
   useEffect(() => {
+    externalRequest.current++;
+    setExtState({ status: 'idle', items: [], provider: null, retrievedAt: null, webConfigured: false });
     const id = setTimeout(() => {
       setDebounced(query);
       setVisibleCap(18);
@@ -53,37 +57,43 @@ export default function SearchPage({
   const fetchExternal = async (qStr) => {
     const clean = String(qStr || '').trim();
     if (clean.length < 2) return;
-    setExtState((prev) => ({ ...prev, status: 'loading' }));
+    const request = ++externalRequest.current;
+    setExtState((prev) => ({ ...prev, items: [], status: 'loading' }));
     try {
       const res = await fetch('./api/discover?q=' + encodeURIComponent(clean), { cache: 'no-store' });
       if (!res.ok) throw new Error('Discovery unavailable');
       const data = await res.json();
+      if (request !== externalRequest.current) return;
       setExtState({
-        status: data.items?.length ? 'ready' : 'empty',
-        items: data.items || [],
+        status: Array.isArray(data.items) && data.items.length ? 'ready' : 'empty',
+        items: Array.isArray(data.items) ? data.items : [],
         provider: data.provider,
         webConfigured: Boolean(data.webConfigured),
         retrievedAt: data.retrievedAt
       });
     } catch {
+      if (request !== externalRequest.current) return;
       setExtState({ status: 'error', items: [], provider: null, retrievedAt: null, webConfigured: false });
     }
   };
 
   useEffect(() => {
     const qStr = debounced.trim();
-    if (qStr.length < 3) {
+    if (qStr.length < 2) {
       setExtState({ status: 'idle', items: [], provider: null, retrievedAt: null, webConfigured: false });
       return;
     }
     const timer = setTimeout(() => fetchExternal(qStr), 420);
-    return () => clearTimeout(timer);
+    return () => { clearTimeout(timer); externalRequest.current++; };
   }, [debounced]);
 
   const suggestions = getAutocompleteSuggestions(query, 6);
   const { intent, results, groups, related } = searchGrouped(debounced, lang, { type: kind, pathway, scope }, profile);
   const allGrouped = searchGrouped(debounced, lang, {}, profile).groups;
   const availableTypes = Object.entries(SEARCH_TYPES).filter(([id]) => (allGrouped[id] || []).length > 0);
+
+  useEffect(() => { setVisibleCap(18); }, [kind,pathway,scope]);
+  useEffect(() => { if (kind !== 'all' && !availableTypes.some(([id])=>id===kind)) { setKind('all'); setPathway('all'); setScope('all'); } }, [debounced,kind]);
 
   const runQuick = (term) => {
     setQuery(term);
@@ -106,7 +116,7 @@ export default function SearchPage({
         theme="search"
         eyebrow="Hybrid discovery engine|हाइब्रिड खोज इंजन|हायब्रिड शोध इंजिन"
         title="Discovery search|खोज इंजन|शोध इंजिन"
-        desc="Search 262 specific careers, courses, scholarships, exams, skills, and live external sources — try natural-language questions too.|262 करियर, कोर्स, छात्रवृत्ति, परीक्षा, कौशल और लाइव बाहरी स्रोत एक साथ खोजें।|262 करिअर, अभ्यासक्रम, शिष्यवृत्ती, परीक्षा, कौशल्ये व थेट बाह्य स्रोत एकाच ठिकाणी शोधा."
+        desc={`Search ${ALL_CAREERS.length} specific careers, courses, scholarships, exams, skills, and live external sources — try natural-language questions too.`}
       />
 
       <div className="search-wrap">
@@ -124,7 +134,7 @@ export default function SearchPage({
               if (e.key === 'Enter') {
                 setShowAuto(false);
                 setDebounced(query);
-                fetchExternal(query);
+                if (query === debounced && extState.status !== 'loading') fetchExternal(query);
               }
             }}
             placeholder={t(
@@ -141,6 +151,8 @@ export default function SearchPage({
                 setQuery('');
                 setDebounced('');
                 setKind('all');
+                setPathway('all');
+                setScope('all');
                 setShowAuto(false);
               }}
             >
@@ -153,7 +165,7 @@ export default function SearchPage({
           <ul className="auto-dropdown" role="listbox" aria-label="Search suggestions">
             {suggestions.map((s) => (
               <li key={s.type + '-' + s.label}>
-                <button type="button" onMouseDown={() => runQuick(s.label)}>
+                <button type="button" onMouseDown={e=>e.preventDefault()} onClick={() => runQuick(s.label)}>
                   <span>{s.label}</span>
                   <small>{s.hint}</small>
                 </button>
