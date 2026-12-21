@@ -11,11 +11,10 @@ import {
 } from './data.js';
 import {
   ALL_CAREERS,
-  CAREER_BY_ID
+  CAREER_BY_ID,
+  CAREER_FAMILIES
 } from './data/careers/index.js';
 import {
-  gradeTier,
-  GRADE_GUIDANCE,
   INTEREST_CATEGORIES,
   COURSES,
   SCHOLARSHIPS_RICH,
@@ -152,11 +151,10 @@ export default function App() {
   const [filter, setFilter] = useState(() => route.query.pathway || 'all');
   const [domainFilter, setDomainFilter] = useState('all');
   const [search, setSearch] = useState('');
-  const [detailFrom, setDetailFrom] = useState('explore');
+  const [detailFrom, setDetailFrom] = useState({ name: 'explore', query: {} });
 
   const [shortlist, setShortlist] = useState(loadInitialShortlist);
   const [checks, setChecks] = useLocal('checks', []);
-  const [grade, setGrade] = useLocal('grade', '10');
   const [plan, setPlan] = useLocal('plan', ['', '', '']);
   const [goals, setGoals] = useLocal('goals', []);
   const [recentViewed, setRecentViewed] = useLocal('recent-careers', []);
@@ -192,6 +190,7 @@ export default function App() {
 
   useEffect(() => {
     try {
+      localStorage.removeItem('disha-grade');
       localStorage.setItem('disha-shortlist-v2', JSON.stringify(shortlist));
       // Keep legacy key synced for compatibility
       localStorage.setItem('disha-saved', JSON.stringify(shortlist.career));
@@ -200,7 +199,6 @@ export default function App() {
 
   const page = route.name;
   const activeNav = navGroupForRoute(page);
-  const tier = gradeTier(grade);
 
   const detail = page === 'detail' ? CAREER_BY_ID[route.params.id] || null : null;
   const courseDetail =
@@ -224,7 +222,6 @@ export default function App() {
     completed: result,
     subjects: selectedSubjects,
     mode: learningMode,
-    grade,
     stateCode,
     gender,
     savedCareers: shortlist.career
@@ -234,8 +231,13 @@ export default function App() {
   const totalTasks = weeks.reduce((n, w) => n + w[1].length, 0);
   const progress = Math.round((checks.length / totalTasks) * 100);
   const remaining = feeRemaining(fee, aid, other);
-  const candidates = recommend(answers);
-  const topScore = candidates[0]?.score;
+  const interestScores = Object.fromEntries(scoreInterests(answers));
+  const topScore = Math.max(0, ...Object.values(interestScores));
+  // Keep the quiz overview manageable while including each matching career family.
+  const candidates = topScore ? CAREER_FAMILIES.flatMap(family =>
+    ALL_CAREERS.filter(c => c.family === family.id && interestScores[c.domain] === topScore)
+      .slice(0, 2).map(c => ({...c, score: topScore}))
+  ) : [];
   const activeRoadmapsCount = ALL_CAREERS.filter((c) => (roadProgress[c.id] || []).length > 0).length;
 
   const logEvent = useCallback((entityType, entityId, eventType) => {
@@ -345,7 +347,7 @@ export default function App() {
   }, [navigate, globalQuery, page]);
 
   const openCareer = (c) => {
-    if (page !== 'detail') setDetailFrom(page);
+    if (page !== 'detail') setDetailFrom({ name: page, query: route.query });
     logEvent('career', c.id, 'click');
     navigate('detail', { id: c.id });
   };
@@ -576,7 +578,6 @@ export default function App() {
       setResult(false);
       setStage('intro');
       setStep(0);
-      setGrade('10');
       setMythAnswers({});
       setMythIndex(0);
       setSelectedSubjects([]);
@@ -721,13 +722,13 @@ export default function App() {
               <section className="welcome-v2">
                 <div className="welcome-copy">
                   <span className="eyebrow">
-                    {t(GRADE_GUIDANCE[tier].label)} · {t('YOUR PACE. YOUR PATH.|आपकी गति। आपका रास्ता।|तुमची गती. तुमचा मार्ग.')}
+                    {t('YOUR PACE. YOUR PATH.|आपकी गति। आपका रास्ता।|तुमची गती. तुमचा मार्ग.')}
                   </span>
                   <h1>
                     {t('Find a path that feels like ')}
                     <span className="hl-gold">{t('you.|आपका।|तुमचा.')}</span>
                   </h1>
-                  <p>{t(GRADE_GUIDANCE[tier].welcome)}</p>
+                  <p>{t('Explore careers, compare education pathways, and discover what interests you.|करियर खोजें, शिक्षा के रास्तों की तुलना करें और अपनी रुचियाँ जानें।|करिअर शोधा, शिक्षण मार्गांची तुलना करा आणि तुमच्या आवडी जाणून घ्या.')}</p>
                   <div className="hero-actions">
                     <Button arrow onClick={() => navigate('quiz')}>
                       {t('Discover my interests|मेरी रुचि खोजें|माझ्या आवडी शोधा')}
@@ -747,7 +748,7 @@ export default function App() {
 
               <div className="hero-stats" aria-label="Platform overview">
                 <span><strong>{ALL_CAREERS.length}</strong> {t('specific careers|विशिष्ट करियर|विशिष्ट करिअर')}</span>
-                <span><strong>15</strong> {t('career families|करियर श्रेणियाँ|करिअर प्रकार')}</span>
+                <span><strong>{CAREER_FAMILIES.length}</strong> {t('career families|करियर श्रेणियाँ|करिअर प्रकार')}</span>
                 <span><strong>10</strong> {t('live news sectors|लाइव समाचार क्षेत्र|थेट बातमी क्षेत्रे')}</span>
                 <span><strong>3</strong> {t('languages (EN/HI/MR)|भाषाएँ (EN/HI/MR)|भाषा (EN/HI/MR)')}</span>
               </div>
@@ -757,16 +758,6 @@ export default function App() {
                 <span>{t('Search any career, course, scholarship, exam or question…|कोई भी करियर, कोर्स, छात्रवृत्ति, परीक्षा या प्रश्न खोजें…|कोणतेही करिअर, अभ्यासक्रम, शिष्यवृत्ती, परीक्षा किंवा प्रश्न शोधा…')}</span>
                 <span aria-hidden="true">→</span>
               </button>
-
-              <div className="grade-line">
-                <label htmlFor="grade">{t('I am in Class|मैं कक्षा में हूँ|मी इयत्तेत आहे')}</label>
-                <select id="grade" value={grade} onChange={(e) => setGrade(e.target.value)}>
-                  {[7, 8, 9, 10, 11, 12].map((g) => (
-                    <option key={g} value={g}>{g}</option>
-                  ))}
-                </select>
-                <span>{t(GRADE_GUIDANCE[tier].banner)}</span>
-              </div>
 
               {/* Colorful Bento Feature Showcase */}
               <div className="bento-row">
@@ -808,9 +799,9 @@ export default function App() {
                     key={cat.id}
                     className="interest-tile"
                     onClick={() => {
-                      setDomainFilter(cat.domain);
+                      setDomainFilter('all');
                       setFilter('all');
-                      navigate('explore');
+                      navigate('explore', {}, { interest: cat.id });
                     }}
                   >
                     <span className="it-num">{String(idx + 1).padStart(2, '0')}</span>
@@ -1088,6 +1079,8 @@ export default function App() {
 
           {page === 'explore' && (
             <ExplorePage
+              key={route.query.interest || "all"}
+              initialInterest={route.query.interest || "all"}
               lang={lang}
               exploreTabs={exploreTabs}
               filter={filter}
@@ -1106,12 +1099,11 @@ export default function App() {
               <CareerDetailPage
                 career={detail}
                 lang={lang}
-                grade={grade}
                 isSaved={isSaved('career', detail.id)}
                 onToggleSave={toggleSave}
                 roadProgress={roadProgress}
                 onToggleRoad={toggleRoad}
-                onBack={() => navigate(detailFrom)}
+                onBack={() => navigate(detailFrom.name, {}, detailFrom.query)}
                 onNavigate={navigate}
                 onAddGoal={addGoal}
               />
@@ -1492,8 +1484,6 @@ export default function App() {
       <DishaTutorial
   language={lang}
   onLanguageChange={setLang}
-  grade={grade}
-  onGradeChange={setGrade}
   onNavigate={navigate}
 />
 

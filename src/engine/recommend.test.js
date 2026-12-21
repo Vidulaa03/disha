@@ -63,3 +63,11 @@ test('evaluation metrics compute CTR and save rate from real events only', () =>
   assert.equal(m.saveRate, 1);
   assert.equal(m.interested, 1);
 });
+
+test('old class preferences never affect recommendations or eligibility anymore', () => {
+  const a = buildRecommendations({subjects:['society'],grade:'7'});
+  const b = buildRecommendations({subjects:['society'],grade:'12'});
+  assert.deepEqual(a,b);
+  assert.ok(a.careers.some(x=>x.item.family==='defence'));
+  assert.ok(a.scholarships.every(x=>x.eligibility.status !== 'eligible'));
+});

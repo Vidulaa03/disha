@@ -9,13 +9,13 @@ function readProgress() {
   try {
     const val = JSON.parse(localStorage.getItem(KEY));
     if (val && ['active','done','skipped'].includes(val.status)) return {
-      status:val.status, step:Math.max(0, Math.min(TOTAL-1, Number(val.step) || 0))
+      status:val.status, step:Math.max(0, Math.min(TOTAL-1, (Number(val.step) || 0) - (val.version !== 3 && Number(val.step) >= 2 ? 1 : 0)))
     };
   } catch {}
   return {status:'active',step:0};
 }
 function persist(status,step) {
-  try { localStorage.setItem(KEY, JSON.stringify({status,step})); } catch {}
+  try { localStorage.setItem(KEY, JSON.stringify({status,step,version:3})); } catch {}
 }
 function Tile({icon,title,detail,accent='purple',onClick,pressed}) {
   const cls = 'dt-tile dt-' + accent;
@@ -26,13 +26,11 @@ function Preview({t,children}) {
   return <div className="dt-preview"><div className="dt-kicker">{t(copy.preview)}</div>{children}</div>;
 }
 
-export default function DishaTutorial({language='en',onLanguageChange,grade,onGradeChange,onNavigate,videoSrc,videoCaptions,autoStart=true}) {
+export default function DishaTutorial({language='en',onLanguageChange,onNavigate,videoSrc,videoCaptions,autoStart=true}) {
   const [session,setSession] = useState(readProgress);
   const [opened,setOpened] = useState(() => autoStart && readProgress().status === 'active');
   const [fallbackLang,setFallbackLang] = useState(language);
-  const [fallbackGrade,setFallbackGrade] = useState(grade);
   const lang = onLanguageChange ? language : fallbackLang;
-  const chosenGrade = onGradeChange ? grade : fallbackGrade;
   const t = s => localize(s,lang);
   const step = session.step;
   const [career,setCareer] = useState(0);
@@ -98,7 +96,6 @@ export default function DishaTutorial({language='en',onLanguageChange,grade,onGr
       {videoSrc && <div className="dt-video-section"><button type="button" className="dt-secondary" onClick={()=>setShowVideo(v=>!v)} aria-expanded={showVideo}>▶ {t(copy.video)}</button>{showVideo && !videoFailed && <video controls playsInline preload="metadata" src={videoSrc} onError={()=>setVideoFailed(true)}>{videoCaptions && <track kind="captions" src={videoCaptions} srcLang={lang} label={lang} default/>}</video>}{showVideo && videoFailed && <p role="status">{t(copy.videoError)}</p>}</div>}
     </>,
     () => <><div className="dt-language-grid">{languages.map(([code,name,label])=><button type="button" key={code} className="dt-language-card" aria-pressed={lang===code} onClick={()=>{onLanguageChange?.(code);setFallbackLang(code)}}><strong>{name}</strong><small>{label}</small><span aria-hidden="true">{lang===code?'✓':'○'}</span></button>)}</div><p className="dt-note">{t(copy.later)}</p></>,
-    () => <><p className="dt-note">{t(copy.optional)}</p><div className="dt-grade-grid">{[7,8,9,10,11,12].map(n=><button key={n} type="button" className="dt-grade-card" aria-pressed={String(chosenGrade)===String(n)} onClick={()=>{onGradeChange?.(String(n));setFallbackGrade(String(n))}}><small>{t(copy.grade)}</small><strong>{n}</strong><small>{String(chosenGrade)===String(n)?t(copy.current):' '}</small></button>)}</div></>,
     () => <Preview t={t}><p className="dt-note">{t(copy.choose)}</p><div className="dt-career-grid">{examples.map((x,i)=><Tile key={i} icon={x[0]} title={t(x[1])} accent={x[4]} pressed={career===i} onClick={()=>setCareer(i)}/>)}</div><div className="dt-career-detail" aria-live="polite"><small>{t(copy.demo)}</small><h3>{t(item[2])}</h3><p>{t(item[3])}</p><p className="dt-note">{t(copy.roadmap)}</p></div></Preview>,
     () => <Preview t={t}><h3>{t(copy.question)}</h3><div className="dt-career-grid">{activities.map(([icon,label,index])=><Tile key={index} icon={icon} title={t(label)} onClick={()=>setActivity(index)} pressed={activity===index}/>)}</div>{activity!==null && <div className="dt-career-detail" role="status">{t(copy.response)} <strong>{t(examples[activity][2])}</strong></div>}<p className="dt-note">{t(copy.caveat)}</p></Preview>,
     () => <><Preview t={t}><label className="dt-search-label" htmlFor="dt-search">{t(copy.searchLabel)}</label><div className="dt-search"><span aria-hidden="true">⌕</span><input id="dt-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder={t(copy.searchPlaceholder)} autoComplete="off"/></div><div className="dt-results" aria-live="polite">{results.length?results.slice(0,3).map(x=><div key={x[2]}><span aria-hidden="true">{x[0]}</span>{t(x[2])}<small>{t(x[1])}</small></div>):<p>{t(copy.noResults)}</p>}</div><p className="dt-note">{t(copy.searchHint)}</p></Preview><div className="dt-duo"><Tile icon="₹" title={t('Scholarships & fees|छात्रवृत्ति और फीस|शिष्यवृत्ती व शुल्क')} detail={t(copy.finance)} accent="gold"/><Tile icon="✧" title={t('Skills & learning|कौशल और सीखना|कौशल्ये व शिक्षण')} detail={t(copy.skills)} accent="teal"/></div></>,

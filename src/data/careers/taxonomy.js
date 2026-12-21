@@ -1,4 +1,4 @@
-// 15-Family Career Taxonomy (A–O) + Interdisciplinary Subject Combos + Profile Builder.
+// 16-Family Career Taxonomy (A–P) + Interdisciplinary Subject Combos + Profile Builder.
 // Honest metadata: NO fabricated salaries, employment forecasts, or unverified licensing claims.
 
 export const CAREER_FAMILIES = [
@@ -15,8 +15,9 @@ export const CAREER_FAMILIES = [
   { id: 'architecture', code: 'K', icon: '⌂', domain: 'practical', name: 'Architecture, Infrastructure & Urban Dev', desc: 'Architecture, landscape, urban planning, transport, BIM & heritage conservation.' },
   { id: 'aviation', code: 'L', icon: '↗', domain: 'practical', name: 'Aviation, Travel, Hospitality & Logistics', desc: 'Aviation ops, air traffic, supply chain, maritime, events & hospitality management.' },
   { id: 'agriculture', code: 'M', icon: '✽', domain: 'health', name: 'Agriculture, Food & Veterinary Sciences', desc: 'Veterinary medicine, food tech, agronomy, horticulture, soil & aquaculture sciences.' },
-  { id: 'sports', code: 'N', icon: '◎', domain: 'social', name: 'Sports, Fitness & Entertainment', desc: 'Sports science, analytics, physiotherapy, esports, management & entertainment.' },
-  { id: 'emerging', code: 'O', icon: '✧', domain: 'tech', name: 'Emerging & Interdisciplinary', desc: 'AI ethics, digital health, neurotech, space policy, climate finance & algorithm audits.' }
+  { id: 'sports', code: 'N', icon: '◎', domain: 'social', name: 'Sports, Fitness & Esports', desc: 'Competitive sports, coaching, sports science, fitness, analytics and esports.' },
+  { id: 'emerging', code: 'O', icon: '✧', domain: 'tech', name: 'Emerging & Interdisciplinary', desc: 'AI ethics, digital health, neurotech, space policy, climate finance & algorithm audits.' },
+  { id: 'defence', code: 'P', icon: '⛨', domain: 'social', name: 'Defence & Uniformed Services', desc: 'Indian armed forces, Coast Guard, police, central armed police forces and emergency services.' }
 ];
 
 export const SUBJECT_COMBOS = [
@@ -129,6 +130,13 @@ const FAMILY_DEFAULTS = {
     workEnvironment: 'Stadiums, training centres, teams, clinics, media studios, or leagues',
     references: [{ label: 'Sports Authority of India', url: 'https://sportsauthorityofindia.nic.in/' }, { label: 'National Career Service (NCS)', url: 'https://www.ncs.gov.in/' }]
   },
+  defence: {
+    streams: ['science', 'commerce', 'arts'],
+    ugDegrees: ['Entry-specific school qualification or recognized degree'],
+    pgDegrees: [],
+    workEnvironment: 'Service academies, public service facilities and duty postings across India',
+    references: [{ label: 'UPSC', url: 'https://upsc.gov.in/' }, { label: 'Staff Selection Commission', url: 'https://ssc.gov.in/' }]
+  },
   emerging: {
     streams: ['science', 'commerce', 'arts'],
     ugDegrees: ['Interdisciplinary UG degree combining computing, science, policy, or design'],
@@ -186,6 +194,7 @@ export function defineCareer(raw) {
     synonyms: raw.syn || [],
     tags: Array.from(new Set([family.id, raw.sub, raw.industry, raw.emerging ? 'emerging' : 'established', ...(raw.tags || [])].filter(Boolean))),
     references: raw.refs || def.references,
+    examIds: raw.examIds || [],
     salaryNote: null, // Never invent salary figures
     employmentOutlookNote: raw.emerging
       ? 'Emerging / evolving role — occupational data is still developing across regions.'
