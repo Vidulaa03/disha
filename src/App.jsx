@@ -37,6 +37,8 @@ import {
   CareerCard
 } from './components/ui.jsx';
 import { DomainIconSvg, HeroComposition } from './components/Illustrations.jsx';
+import OnboardingTour from './components/OnboardingTour.jsx';
+import { ONBOARDING_STORAGE_KEY, loadOnboardingState } from './data/onboarding.js';
 import {
   CareerDetailPage,
   CourseDetailPage,
@@ -185,6 +187,43 @@ export default function App() {
   const [globalQuery, setGlobalQuery] = useState(() => route.query.q || '');
   const [newsField, setNewsField] = useState(() => route.query.field || 'tech');
   const [miniMythPick, setMiniMythPick] = useState(null);
+  const [onboarding, setOnboarding] = useState(() => loadOnboardingState());
+  const [tourOpen, setTourOpen] = useState(() => loadOnboardingState().status === 'pending');
+
+  const persistOnboarding = (next) => {
+    setOnboarding(next);
+    try {
+      localStorage.setItem(ONBOARDING_STORAGE_KEY, JSON.stringify(next));
+    } catch {}
+  };
+
+  const handleTourStep = (stepIdx) => {
+    setOnboarding((prev) => {
+      if (prev.status !== 'pending') return prev;
+      const next = { ...prev, step: stepIdx };
+      try {
+        localStorage.setItem(ONBOARDING_STORAGE_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const handleSkipTour = () => {
+    persistOnboarding({ status: 'skipped', step: onboarding.step || 0 });
+    setTourOpen(false);
+  };
+
+  const handleFinishTour = (target = 'home') => {
+    persistOnboarding({ status: 'completed', step: 0 });
+    setTourOpen(false);
+    navigate(target);
+  };
+
+  const replayTour = () => {
+    setDrawer(false);
+    persistOnboarding({ status: 'completed', step: 0 });
+    setTourOpen(true);
+  };
 
   const mainRef = useRef(null);
   const isFirstRender = useRef(true);
@@ -627,6 +666,9 @@ export default function App() {
               )}
             </p>
           </div>
+          <Button variant="secondary" full onClick={replayTour}>
+            ? {t('Replay tour|टूर फिर देखें|टूर पुन्हा पहा')}
+          </Button>
           <Button variant="secondary" full onClick={installApp}>
             ↓ {t('Install Disha|दिशा इंस्टॉल करें|दिशा इंस्टॉल करा')}
           </Button>
@@ -695,6 +737,9 @@ export default function App() {
         {drawer && (
           <nav className="mobile-drawer" aria-label={t('More tools navigation|अतिरिक्त टूल नेविगेशन|इतर साधने नेव्हिगेशन')}>
             {renderNav(MOBILE_DRAWER_NAV, false)}
+            <Button variant="secondary" onClick={replayTour}>
+              ? {t('Replay tour|टूर फिर देखें|टूर पुन्हा पहा')}
+            </Button>
             <Button variant="secondary" onClick={installApp}>
               ↓ {t('Install Disha|दिशा इंस्टॉल करें|दिशा इंस्टॉल करा')}
             </Button>
@@ -1477,6 +1522,10 @@ export default function App() {
           <footer>
             {t('Disha · A community career guidance project|दिशा · सामुदायिक करियर मार्गदर्शन परियोजना|दिशा · समुदाय करिअर मार्गदर्शन प्रकल्प')}{' '}
             <span>·</span>{' '}
+            <button type="button" className="text-button" onClick={replayTour}>
+              {t('Take the tour|टूर देखें|टूर पहा')}
+            </button>{' '}
+            <span>·</span>{' '}
             <button type="button" className="text-button" onClick={resetAllData}>
               {t('Reset my data|मेरा डेटा हटाएँ|माझा डेटा काढा')}
             </button>
@@ -1487,6 +1536,19 @@ export default function App() {
       <nav className="bottom-nav" aria-label={t('Mobile navigation|मोबाइल नेविगेशन|मोबाइल नेव्हिगेशन')}>
         {renderNav(MOBILE_NAV, true)}
       </nav>
+
+      {tourOpen && (
+        <OnboardingTour
+          lang={lang}
+          setLang={setLang}
+          grade={grade}
+          setGrade={setGrade}
+          initialStep={onboarding.status === 'pending' ? onboarding.step : 0}
+          onStepChange={handleTourStep}
+          onSkip={handleSkipTour}
+          onFinish={handleFinishTour}
+        />
+      )}
     </div>
   );
 }
