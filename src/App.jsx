@@ -1,3 +1,4 @@
+import DishaTutorial from './components/DishaTutorial';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   tr,
@@ -1484,9 +1485,19 @@ export default function App() {
         </main>
       </div>
 
-      <nav className="bottom-nav" aria-label={t('Mobile navigation|मोबाइल नेविगेशन|मोबाइल नेव्हिगेशन')}>
+            <nav className="bottom-nav" aria-label={t('Mobile navigation|मोबाइल नेविगेशन|मोबाइल नेव्हिगेशन')}>
         {renderNav(MOBILE_NAV, true)}
       </nav>
+
+      <DishaTutorial
+  language={lang}
+  onLanguageChange={setLang}
+  grade={grade}
+  onGradeChange={setGrade}
+  onNavigate={navigate}
+/>
+
     </div>
   );
+
 }
