@@ -14,11 +14,13 @@ export function DomainIconSvg({ id, size = 20 }) {
     'aria-hidden': 'true'
   };
   switch (id) {
+    case 'technology':
     case 'tech':
       return <svg {...props}><rect x="3" y="4" width="18" height="12" /><path d="M8 20h8M12 16v4M9 8.5L6.5 10.5 9 12.5M15 8.5l2.5 2-2.5 2" /></svg>;
     case 'finance':
     case 'business':
       return <svg {...props}><path d="M3 19V5M3 19h18M7 15l4-5 4 3 5-6" /></svg>;
+    case 'arts':
     case 'creative':
     case 'design':
       return <svg {...props}><path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3" /></svg>;
@@ -43,6 +45,8 @@ export function DomainIconSvg({ id, size = 20 }) {
       return <svg {...props}><path d="M2 15l20-9-7 15-3-6-10 0z" /></svg>;
     case 'agriculture':
       return <svg {...props}><path d="M12 21V8M12 8C12 4 8 3 4 3c0 4 3 5 8 5zM12 13c0-4 4-5 8-5 0 4-3 5-8 5z" /></svg>;
+    case 'defence':
+      return <svg {...props}><path d="M12 3 3.5 6v6c0 4.6 3.3 7.8 8.5 10 5.2-2.2 8.5-5.4 8.5-10V6zM8 12l3 3 5-6" /></svg>;
     case 'sports':
       return <svg {...props}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3v18" /></svg>;
     case 'emerging':

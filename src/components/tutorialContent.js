@@ -6,7 +6,6 @@ export const copy = {
   choose:'Tap a card to try it|कार्ड दबाकर देखें|कार्ड दाबून पहा',
   selected:'Selected|चुना गया|निवडले', later:'You can change the language in the app anytime. Some catalogue content may be in English.|ऐप में कभी भी भाषा बदलें। कुछ जानकारी अंग्रेज़ी में हो सकती है।|ॲपमध्ये भाषा कधीही बदला. काही माहिती इंग्रजीत असू शकते.',
   optional:'Optional · skip this choice if you prefer|वैकल्पिक · चाहें तो यह चयन छोड़ें|ऐच्छिक · हवे असल्यास निवड वगळा',
-  grade:'Class|कक्षा|इयत्ता', current:'Current preference|वर्तमान पसंद|सध्याची निवड', gradeSkip:'Continue without changing|बिना बदले आगे बढ़ें|न बदलता पुढे जा',
   question:'Which activity sounds fun to you?|आपको कौन सी गतिविधि मज़ेदार लगती है?|तुम्हाला कोणती कृती आवडेल?',
   response:'Try exploring:|इसे खोजकर देखें:|हे शोधून पहा:',
   caveat:'Suggestions are starting points, never a decision about your future. Skill practice scores are separate.|सुझाव बस शुरुआत हैं, आपके भविष्य का फैसला नहीं। कौशल के अंक अलग हैं।|सूचना ही सुरुवात आहे, तुमच्या भविष्याचा निर्णय नाही. कौशल्याचे गुण वेगळे आहेत.',
@@ -24,7 +23,6 @@ export const copy = {
 export const screens = [
  ['Your future has more possibilities than you think.|आपके भविष्य में आपकी सोच से भी ज़्यादा संभावनाएँ हैं।|तुमच्या भविष्यामध्ये तुम्हाला वाटते त्यापेक्षा जास्त संधी आहेत.','Discover careers, explore opportunities and find your own path. No pressure. No rush. Just start exploring.|करियर और अवसर खोजें, अपना रास्ता चुनें। कोई दबाव नहीं, कोई जल्दबाज़ी नहीं।|करिअर आणि संधी शोधा, स्वतःचा मार्ग निवडा. ना दबाव, ना घाई.'],
  ['What language would you like to explore in?|आप किस भाषा में खोजना चाहेंगे?|तुम्हाला कोणत्या भाषेत शोधायचे आहे?','Make Disha feel like yours.|दिशा को अपना बनाएँ।|दिशा तुमच्या भाषेत वापरा.'],
- ['Which class are you in?|आप किस कक्षा में हैं?|तुम्ही कोणत्या इयत्तेत आहात?','Your choice helps Disha show relevant guidance. Every career remains open to explore.|इससे दिशा को उपयोगी मार्गदर्शन दिखाने में मदद मिलेगी। सभी करियर खुले रहेंगे।|यामुळे दिशा योग्य मार्गदर्शन दाखवू शकेल. सर्व करिअर खुले राहतील.'],
  ["First, discover what’s out there.|पहले जानें कि क्या-क्या संभव है।|आधी कोणत्या संधी आहेत ते शोधा.",'Explore career families and individual professions. Tap an example to see what a career profile offers.|करियर के क्षेत्र और अलग-अलग पेशे खोजें। उदाहरण दबाकर प्रोफाइल की झलक देखें।|करिअर क्षेत्रे आणि वेगवेगळे व्यवसाय शोधा. उदाहरणावर दाबून प्रोफाइलची झलक पहा.'],
  ["Not sure where to start? That’s okay.|कहाँ से शुरू करें, समझ नहीं आ रहा? कोई बात नहीं।|कुठून सुरू करावे कळत नाही? हरकत नाही.",'Disha’s assessment explores interests and basic skills. Recommendations can suggest careers, courses, exams, skills and more using your preferences.|दिशा का आकलन रुचि और बुनियादी कौशल समझती है। आपकी पसंद से करियर, कोर्स, परीक्षा और कौशल के सुझाव मिलते हैं।|दिशाची चाचणी आवडी व मूलभूत कौशल्ये जाणून घेते. तुमच्या पसंतीनुसार करिअर, अभ्यासक्रम, परीक्षा व कौशल्यांच्या सूचना मिळतात.'],
  ['Looking for something specific? Just search.|कुछ खास ढूँढ रहे हैं? खोजें।|काही विशिष्ट शोधत आहात? शोधा.','Discover information beyond the homepage, find financial support and learn new skills.|होमपेज से आगे जानकारी खोजें, आर्थिक मदद पाएँ और नए कौशल सीखें।|मुख्यपृष्ठापलीकडे माहिती शोधा, आर्थिक मदत व नवीन कौशल्ये जाणून घ्या.'],
@@ -37,7 +35,9 @@ export const examples = [
  ['✳','Design|डिज़ाइन|डिझाइन','Graphic designer|ग्राफिक डिज़ाइनर|ग्राफिक डिझायनर','Communicate ideas visually.|चित्रों से विचार व्यक्त करें।|दृश्यातून कल्पना व्यक्त करा.','orange'],
  ['₹','Business & finance|व्यवसाय और वित्त|व्यवसाय आणि वित्त','Accountant|अकाउंटेंट|लेखापाल','Make sense of financial records.|वित्तीय रिकॉर्ड समझें।|आर्थिक नोंदी समजून घ्या.','gold'],
  ['⚖','Law & public service|कानून और जनसेवा|कायदा आणि लोकसेवा','Lawyer|वकील|वकील','Understand laws and advise people.|कानून समझें और सलाह दें।|कायदे समजून सल्ला द्या.','purple'],
- ['❋','Science & environment|विज्ञान और पर्यावरण|विज्ञान आणि पर्यावरण','Environmental scientist|पर्यावरण वैज्ञानिक|पर्यावरण शास्त्रज्ञ','Study and protect the environment.|पर्यावरण का अध्ययन और संरक्षण करें।|पर्यावरणाचा अभ्यास व संरक्षण करा.','lime']
+ ['❋','Science & environment|विज्ञान और पर्यावरण|विज्ञान आणि पर्यावरण','Environmental scientist|पर्यावरण वैज्ञानिक|पर्यावरण शास्त्रज्ञ','Study and protect the environment.|पर्यावरण का अध्ययन और संरक्षण करें।|पर्यावरणाचा अभ्यास व संरक्षण करा.','lime'],
+ ['◎','Sports & fitness|खेल और फिटनेस|क्रीडा व तंदुरुस्ती','Sports coach|खेल प्रशिक्षक|क्रीडा प्रशिक्षक','Teach and support athletes.|खिलाड़ियों को प्रशिक्षण दें।|खेळाडूंना प्रशिक्षण द्या.','teal'],
+ ['⛨','Defence & uniformed services|रक्षा सेवाएँ|संरक्षण सेवा','Indian Navy|भारतीय नौसेना|भारतीय नौदल','Explore maritime public service.|समुद्री सेवा के अवसर देखें।|सागरी सेवेच्या संधी पहा.','blue']
 ];
 export const activities = [
  ['✳','Creating a poster|पोस्टर बनाना|पोस्टर तयार करणे',2],

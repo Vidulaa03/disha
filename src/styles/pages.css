@@ -174,42 +174,6 @@
   flex-shrink: 0;
 }
 
-/* ========== GRADE STRIP (clean open rule, NOT another white card) ========== */
-.grade-line {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 12px 0;
-  border-top: 1.5px solid var(--rule);
-  border-bottom: 1.5px solid var(--rule);
-  font-size: 0.9rem;
-  color: var(--ink);
-}
-
-.grade-line label {
-  font-weight: 800;
-  text-transform: uppercase;
-  font-size: 0.76rem;
-  letter-spacing: 0.08em;
-}
-
-.grade-line select {
-  border: 1.5px solid var(--ink);
-  border-radius: var(--r-xs);
-  padding: 5px 10px;
-  background: var(--marigold);
-  color: var(--ink);
-  font-weight: 800;
-}
-
-.grade-line span {
-  font-size: 0.88rem;
-  color: var(--ink-secondary);
-  flex: 1;
-  min-width: 180px;
-}
-
 /* ========== ASYMMETRICAL BENTO POSTERS ========== */
 .bento-row {
   display: grid;
@@ -775,7 +739,6 @@
   .journey::before { left: 17px; }
   .milestone-check { padding: 0; margin-top: 18px; flex-direction: column; font-size: 0.67rem; }
   .score-row { grid-template-columns: minmax(95px, 1fr) 1fr 38px; gap: 8px; }
-  .grade-line span { flex-basis: 100%; }
 }
 
 @media (max-width: 380px) {

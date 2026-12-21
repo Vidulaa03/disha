@@ -11,6 +11,9 @@ const w = dom.window;
 const d = w.document;
 w.scrollTo = () => {};
 w.confirm = () => true;
+// jsdom does not implement the native modal dialog API; emulate modal state.
+w.HTMLDialogElement.prototype.showModal ||= function(){ this.setAttribute('open',''); };
+w.HTMLDialogElement.prototype.close ||= function(){ this.removeAttribute('open'); };
 
 const js = fs.readdirSync('dist/assets').find((f) => f.endsWith('.js'));
 const tick = () => new Promise((r) => setTimeout(r, 40));
@@ -111,6 +114,12 @@ w.eval(
     .replaceAll('import.meta.url', JSON.stringify('https://disha.local/assets/' + js))
 );
 await tick();
+assert.equal(d.querySelectorAll('.dt-meter span').length, 7);
+assert.equal(d.querySelector('.dt-grade-grid'), null);
+await click(d.querySelector('.dt-next'));
+await click(d.querySelector('.dt-next'));
+contains('First, discover what’s out there.');
+await click(d.querySelector('.dt-skip'));
 
 // First-time visitor sees onboarding automatically -> test Skip & Replay
 contains('Your future has more possibilities than you think.');
@@ -132,7 +141,31 @@ assert.equal(JSON.parse(w.localStorage.getItem('disha-grade')), '11');
 await click([...d.querySelectorAll('.ob-topbar .text-button')].find((b) => b.textContent.includes('Skip tour')));
 
 contains('Explore interests');
-contains('Your pace. Your path.');
+assert.equal(d.querySelector('#grade'), null);
+assert.equal(d.querySelectorAll('.interest-tile').length, 11);
+await click([...d.querySelectorAll('.interest-tile')].find(b=>b.textContent.includes('Sports & Fitness')));
+assert.ok(w.location.hash.includes('interest=sports'));
+contains('Professional Athlete');
+contains('Fitness Trainer');
+assert.ok(![...d.querySelectorAll('.career-card h3')].some(e=>e.textContent === 'Lawyer'));
+await nav('Home');
+await click([...d.querySelectorAll('.interest-tile')].find(b=>b.textContent.includes('Defence & Uniformed Services')));
+contains('Indian Army');
+contains('Indian Navy');
+contains('Indian Air Force');
+await click([...d.querySelectorAll('.career-card')].find(e=>e.querySelector('h3')?.textContent==='Indian Army').querySelector('.text-button'));
+contains('Entry requirements & selection');
+contains('Your interactive roadmap');
+contains('NDA & Naval Academy');
+assert.ok(!d.body.textContent.includes('Classes 9–10 view'));
+await nav('Home');
+// Remaining home categories each must open a non-empty, specific family selection.
+for (const [i, expected] of [[0,'A ·'],[1,'D ·'],[2,'B ·'],[3,'E ·'],[4,'G ·'],[5,'G ·'],[6,'H ·'],[7,'F ·'],[8,'J ·']]) {
+  await click(d.querySelectorAll('.interest-tile')[i]);
+  assert.ok(d.querySelectorAll('.career-card').length > 0);
+  assert.ok([...d.querySelectorAll('.career-card .result-badges')].some(b=>b.textContent.includes(expected)));
+  await nav('Home');
+}
 
 // Legacy Explore + Shortlist v2 sync
 await nav('Explore');
@@ -234,6 +267,6 @@ contains('Automated data provider registry');
 contains('Google News RSS Search');
 
 console.log(
-  'Full Disha Phase 2–6 smoke test passed: grade-adaptive Home, 10 interest categories, multi-entity shortlist & recommendations, scholarship/exam/course details, editable My Journey, Colleges honest empty state, enriched Skills, 10-category Career Pulse, deep-linked Search, and NGO Admin preview.'
+  'Full Disha Phase 2–6 smoke test passed: class-independent Home, 11 interest categories, multi-entity shortlist & recommendations, scholarship/exam/course details, editable My Journey, Colleges honest empty state, enriched Skills, 10-category Career Pulse, deep-linked Search, and NGO Admin preview.'
 );
 w.close();

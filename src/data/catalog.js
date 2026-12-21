@@ -2,52 +2,27 @@
 // No salaries, scholarship income caps, deadlines, exam dates, or college rows are fabricated.
 import { careers, domains, scholarships, exams, skillList, myths, streams } from '../data.js';
 
-export function gradeTier(grade) {
-  const g = Number(grade) || 10;
-  if (g <= 8) return 'middle';
-  if (g <= 10) return 'secondary';
-  return 'senior';
-}
-
-export const GRADE_GUIDANCE = {
-  middle: {
-    id: 'middle',
-    label: 'Classes 7–8|कक्षा 7–8|इयत्ता 7–8',
-    welcome:
-      'Explore broadly and enjoy discovering what sparks your curiosity — there is no rush to choose.|खुले मन से खोजें और जानें कि आपको क्या आकर्षित करता है — जल्दी फैसला लेने की ज़रूरत नहीं।|मोकळ्या मनाने शोधा व तुम्हाला काय आवडते ते जाणा — घाई करण्याची गरज नाही.',
-    banner:
-      'Start exploring early; you have time to try different interests.|अभी से खोजें; अलग-अलग रुचियों को आज़माने का समय है।|लवकर शोध सुरू करा; वेगवेगळ्या आवडी आजमावण्यासाठी वेळ आहे.'
-  },
-  secondary: {
-    id: 'secondary',
-    label: 'Classes 9–10|कक्षा 9–10|इयत्ता 9–10',
-    welcome:
-      'See how your favourite school subjects connect to pathways after Class 10.|देखें कि आपके पसंदीदा विषय 10वीं के बाद किन रास्तों से जुड़ते हैं।|तुमचे आवडते विषय दहावीनंतर कोणत्या मार्गांशी जोडले जातात ते पहा.',
-    banner:
-      'Explore after-Class-10 options and compare streams before deciding.|स्ट्रीम चुनने से पहले 10वीं के बाद के विकल्प देखें और तुलना करें।|शाखा निवडण्यापूर्वी दहावीनंतरचे पर्याय पहा व तुलना करा.'
-  },
-  senior: {
-    id: 'senior',
-    label: 'Classes 11–12|कक्षा 11–12|इयत्ता 11–12',
-    welcome:
-      'Compare qualifications, entrance routes, scholarships, and action steps.|योग्यता, प्रवेश मार्ग, छात्रवृत्ति और अगले कदमों की तुलना करें।|पात्रता, प्रवेश मार्ग, शिष्यवृत्ती आणि पुढील पावलांची तुलना करा.',
-    banner:
-      'Compare course eligibility, entrance routes, and funding options carefully.|कोर्स की पात्रता, प्रवेश मार्ग और छात्रवृत्ति विकल्प ध्यान से तुलना करें।|अभ्यासक्रमाची पात्रता, प्रवेश मार्ग व शिष्यवृत्ती पर्याय काळजीपूर्वक तपासा.'
-  }
-};
-
+// Home interest tiles map to specific career families, not broad assessment domains.
 export const INTEREST_CATEGORIES = [
-  { id: 'technology', icon: '⌘', label: 'Technology|टेक्नोलॉजी|तंत्रज्ञान', domain: 'tech', careerIds: ['software', 'data', 'cyber', 'uiux'] },
-  { id: 'science', icon: '⚗', label: 'Science|विज्ञान|विज्ञान', domain: 'health', careerIds: ['doctor', 'pharmacy', 'data', 'engineer'] },
-  { id: 'business', icon: '₹', label: 'Business|व्यवसाय|व्यवसाय', domain: 'finance', careerIds: ['accountant', 'business', 'marketing', 'data'] },
-  { id: 'healthcare', icon: '✚', label: 'Healthcare|स्वास्थ्य|आरोग्य', domain: 'health', careerIds: ['doctor', 'nurse', 'pharmacy', 'psychology'] },
-  { id: 'design', icon: '✦', label: 'Design|डिज़ाइन|डिझाइन', domain: 'creative', careerIds: ['designer', 'uiux', 'architecture'] },
-  { id: 'arts', icon: '✎', label: 'Arts & Media|कला और मीडिया|कला व माध्यमे', domain: 'creative', careerIds: ['media', 'designer', 'teaching'] },
-  { id: 'law', icon: '⚖', label: 'Law & Civics|कानून|कायदा', domain: 'social', careerIds: ['law', 'psychology', 'teaching'] },
-  { id: 'engineering', icon: '⚙', label: 'Engineering|इंजीनियरिंग|अभियांत्रिकी', domain: 'practical', careerIds: ['engineer', 'technician', 'architecture', 'software'] },
-  { id: 'environment', icon: '♣', label: 'Environment|पर्यावरण|पर्यावरण', domain: 'health', careerIds: ['engineer', 'architecture', 'teaching'], note: 'Dedicated green-career profiles are planned for future verified content updates.|पर्यावरण से जुड़े नए करियर प्रोफाइल आगे जोड़े जाएँगे।|पर्यावरणाशी संबंधित नवीन करिअर प्रोफाइल पुढे जोडले जातील.' },
-  { id: 'sports', icon: '◎', label: 'Sports & Fitness|खेल|क्रीडा', domain: 'social', careerIds: ['psychology', 'teaching', 'nurse'], note: 'Dedicated sports-career profiles are planned for future verified content updates.|खेल से जुड़े नए करियर प्रोफाइल आगे जोड़े जाएँगे।|क्रीडा क्षेत्रातील नवीन करिअर प्रोफाइल पुढे जोडले जातील.' }
+  { id: 'technology', icon: '⌘', label: 'Technology|टेक्नोलॉजी|तंत्रज्ञान', families: ['tech', 'emerging'] },
+  { id: 'science', icon: '⚗', label: 'Science|विज्ञान|विज्ञान', families: ['science'] },
+  { id: 'business', icon: '₹', label: 'Business|व्यवसाय|व्यवसाय', families: ['business', 'finance'] },
+  { id: 'healthcare', icon: '✚', label: 'Healthcare|स्वास्थ्य|आरोग्य', families: ['healthcare'] },
+  { id: 'design', icon: '✦', label: 'Design|डिज़ाइन|डिझाइन', families: ['design', 'architecture'] },
+  { id: 'arts', icon: '✎', label: 'Arts & Media|कला और मीडिया|कला व माध्यमे', families: ['design'], careerIds: ['photographer', 'filmmaker', 'video-editor', 'content-strategist', 'copywriter', 'media', 'media-producer', 'sound-designer', 'vfx-artist', 'animator', 'illustrator', '3d-artist', 'motion-designer', 'art-director', 'entertainment-producer', 'talent-manager'] },
+  { id: 'law', icon: '⚖', label: 'Law & Civics|कानून|कायदा', families: ['law'] },
+  { id: 'engineering', icon: '⚙', label: 'Engineering|इंजीनियरिंग|अभियांत्रिकी', families: ['engineering'] },
+  { id: 'environment', icon: '♣', label: 'Environment|पर्यावरण|पर्यावरण', families: ['environment', 'agriculture'] },
+  { id: 'sports', icon: '◎', label: 'Sports & Fitness|खेल और फिटनेस|क्रीडा व तंदुरुस्ती', families: ['sports'], excludeIds: ['esports-manager', 'game-analyst'] },
+  { id: 'defence', icon: '⛨', label: 'Defence & Uniformed Services|रक्षा और वर्दीधारी सेवाएँ|संरक्षण व गणवेशधारी सेवा', families: ['defence'] }
 ];
+
+export function matchesInterestCategory(career, id) {
+  const category = INTEREST_CATEGORIES.find(c => c.id === id);
+  return !category || (category.families.includes(career.family)
+    && (!category.careerIds || category.careerIds.includes(career.id))
+    && !category.excludeIds?.includes(career.id));
+}
 
 export const NEWS_FIELDS_EXTENDED = [
   ['tech', 'Technology & AI|टेक्नोलॉजी और AI|तंत्रज्ञान व AI', 'technology AI innovation India'],
@@ -362,7 +337,7 @@ export const SCHOLARSHIPS_RICH = scholarships.map(([name, scope, desc, url], i) 
   };
 });
 
-export const EXAMS_RICH = exams.map((ex) => {
+const LEGACY_EXAMS_RICH = exams.map((ex) => {
   const extras = {
     'jee-main': {
       pathway: 'Engineering / Architecture (applicable routes)',
@@ -419,6 +394,29 @@ export const EXAMS_RICH = exams.map((ex) => {
     datesNote: 'Verify current-year application & exam dates on the official portal.'
   };
 });
+
+const recruitmentExam = (id, name, pathway, careers, eligibility, pattern, url) => ({
+  id, name, desc: pathway, pathway, careers, courses: [], eligibility, pattern, url,
+  terms: `${name} ${pathway} ${careers.join(' ')}`,
+  isOfficialInfo: true, datesNote: 'Check the current official notice for application dates, vacancies, age and physical/medical standards.'
+});
+const upscPortal = 'https://upsc.gov.in/exam-notification/';
+const sscPortal = 'https://ssc.gov.in/';
+const capfs = ['bsf','crpf','cisf','itbp','ssb'];
+export const EXAMS_RICH = [...LEGACY_EXAMS_RICH,
+  recruitmentExam('nda-na','NDA & Naval Academy (UPSC)','Officer entry after 12th', ['indian-army','indian-navy','indian-air-force'], 'Army wing: 12th pass or equivalent. Air Force and Naval wings: 12th with Physics, Chemistry and Mathematics. Other conditions in current notice.', 'Written examination, SSB assessment and medical examination as applicable.', upscPortal),
+  recruitmentExam('cds','Combined Defence Services (CDS)','Graduate officer entry', ['indian-army','indian-navy','indian-air-force'], 'Degree requirements differ by academy and service; check UPSC notice.', 'Written examination, SSB assessment and medical checks as required.', upscPortal),
+  recruitmentExam('afcat','Air Force Common Admission Test (AFCAT)','Graduate Air Force officer entry', ['indian-air-force'], 'Recognized degree and branch-specific school subjects / marks as notified.', 'AFCAT and Air Force Selection Board, followed by medical assessment for recommended candidates.', 'https://careerairforce.gov.in/afcat-entry'),
+  recruitmentExam('army-agniveer','Army Agniveer recruitment','Army trade-specific entry', ['indian-army'], 'School qualification depends on the advertised trade; verify age and other conditions.', 'Recruitment stages according to the official trade notification.', 'https://joinindianarmy.nic.in/'),
+  recruitmentExam('navy-agniveer','Navy Agniveer SSR / MR','Naval sailor entry', ['indian-navy'], 'SSR and MR education requirements differ; check the official recruitment notice.', 'Notified examinations, physical fitness and medical checks.', 'https://www.joinindiannavy.gov.in/'),
+  recruitmentExam('agniveervayu','Agniveervayu recruitment','Air Force non-officer entry', ['indian-air-force'], 'Eligible school, diploma or vocational qualifications vary by notification.', 'Required examination and physical/medical assessment as notified.', 'https://careerairforce.gov.in/'),
+  recruitmentExam('coast-guard-entry','Coast Guard recruitment','Navik / Yantrik / Assistant Commandant', ['indian-coast-guard'], 'School, technical diploma or degree qualification depends on the post.', 'Follow entry-specific testing, fitness and medical checks.', 'https://indiancoastguard.gov.in/'),
+  recruitmentExam('ssc-gd','SSC Constable GD / Rifleman GD','CAPF and Assam Rifles recruitment', [...capfs,'assam-rifles'], 'Matriculation or equivalent as specified in the notification.', 'Computer-based exam, physical standards and efficiency tests, document verification and medical examination.', sscPortal),
+  recruitmentExam('upsc-capf','UPSC CAPF Assistant Commandant','Officer recruitment for notified central armed police forces', ['capf-assistant-commandant',...capfs], 'Recognized degree and notified eligibility conditions.', 'Written exam, physical/medical assessment, interview/personality test.', upscPortal),
+  recruitmentExam('ssc-cpo','SSC CPO Sub-Inspector','Delhi Police / CAPF Sub-Inspector recruitment', ['police-sub-inspector',...capfs], 'Recognized degree and post-specific requirements as notified.', 'Written examinations, physical tests and medical examination as notified.', sscPortal),
+  recruitmentExam('state-police-entry','State police recruitment','Police Constable / State Sub-Inspector', ['police-constable','police-sub-inspector'], 'State-specific school or degree qualification. Check Maharashtra Police / MPSC or your state commission.', 'Written/physical selection and training as required by the notice.', 'https://www.mahapolice.gov.in/police-recruitment/'),
+  recruitmentExam('upsc-cse','UPSC Civil Services Examination','Civil services including IPS allocation', ['ips-officer','civil-servant'], 'Recognized bachelor’s degree and current eligibility rules; IPS has specific medical standards.', 'Preliminary and main examinations, interview, and applicable service allocation/medical requirements.', upscPortal)
+];
 
 export const SKILLS_RICH = [
   {

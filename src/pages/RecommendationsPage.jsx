@@ -48,7 +48,6 @@ export default function RecommendationsPage({
       const names = r.ids.map((id) => t(ALL_CAREERS.find((c) => c.id === id)?.name || id)).join(', ');
       return <span key={i}>{t('Linked|जुड़ा|जोडलेले')}: {names}</span>;
     }
-    if (r.kind === 'grade') return <span key={i}>{t('Class fit|कक्षा अनुकूल|इयत्तेनुसार')}</span>;
     if (r.kind === 'national') return <span key={i}>{t('National scope|राष्ट्रीय स्तर|राष्ट्रीय स्तर')}</span>;
     if (r.kind === 'state') return <span key={i}>{r.stateCode}</span>;
     if (r.kind === 'eligibility_note') {

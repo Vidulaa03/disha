@@ -6,12 +6,14 @@ import {
   SUBJECT_COMBOS,
   getInterdisciplinaryCareers
 } from '../data/careers/index.js';
+import { INTEREST_CATEGORIES, matchesInterestCategory } from '../data/catalog.js';
 import { subjects as SUBJECT_LIST } from '../enhancements.js';
 import { PageHeader, Notice, Button, SaveButton } from '../components/ui.jsx';
 import { DomainIconSvg } from '../components/Illustrations.jsx';
 
 export default function ExplorePage({
   lang,
+  initialInterest = "all",
   exploreTabs,
   filter,
   setFilter,
@@ -25,6 +27,8 @@ export default function ExplorePage({
   const t = (s) => tr(s, lang);
   const [search, setSearch] = useState('');
   const [familyFilter, setFamilyFilter] = useState('all');
+  const [interestFilter, setInterestFilter] = useState(initialInterest);
+  const interestCategory = INTEREST_CATEGORIES.find(c => c.id === interestFilter);
   const [statusFilter, setStatusFilter] = useState('all');
   const [onlyRegulated, setOnlyRegulated] = useState(false);
   const [comboSubjects, setComboSubjects] = useState([]);
@@ -38,6 +42,7 @@ export default function ExplorePage({
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return ALL_CAREERS.filter((c) => {
+      if (!matchesInterestCategory(c, interestFilter)) return false;
       if (filter !== 'all' && !c.streams.includes(filter)) return false;
       if (domainFilter !== 'all' && c.domain !== domainFilter) return false;
       if (familyFilter !== 'all' && c.family !== familyFilter) return false;
@@ -50,7 +55,7 @@ export default function ExplorePage({
       }
       return true;
     });
-  }, [filter, domainFilter, familyFilter, statusFilter, onlyRegulated, comboSubjects, search]);
+  }, [filter, domainFilter, familyFilter, interestFilter, statusFilter, onlyRegulated, comboSubjects, search]);
 
   const toggleComboSub = (id) => {
     setComboSubjects((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -62,6 +67,7 @@ export default function ExplorePage({
     setFilter('all');
     setDomainFilter('all');
     setFamilyFilter('all');
+    setInterestFilter('all');
     setStatusFilter('all');
     setOnlyRegulated(false);
     setComboSubjects([]);
@@ -73,9 +79,9 @@ export default function ExplorePage({
       <PageHeader
         lang={lang}
         theme="explore"
-        eyebrow="15 career families · A–O"
-        title="Explore careers|करियर खोजें|करिअर शोधा"
-        desc={`${ALL_CAREERS.length} specific professions across 15 career families — traditional, specialized, and emerging.`}
+        eyebrow={`${CAREER_FAMILIES.length} career families · A–P`}
+        title={interestCategory?.label || "Explore careers|करियर खोजें|करिअर शोधा"}
+        desc={`${ALL_CAREERS.length} specific professions across ${CAREER_FAMILIES.length} career families — traditional, specialized, and emerging.`}
       />
       {exploreTabs}
 
@@ -101,6 +107,7 @@ export default function ExplorePage({
               onClick={() => {
                 setComboSubjects(cb.subjects);
                 setFamilyFilter('all');
+    setInterestFilter('all');
                 setDomainFilter('all');
                 setLimit(24);
               }}
@@ -148,9 +155,10 @@ export default function ExplorePage({
       <div className="family-pills" aria-label="Career families">
         <button
           type="button"
-          className={'family-pill' + (familyFilter === 'all' ? ' selected' : '')}
+          className={'family-pill' + (familyFilter === 'all' && interestFilter === 'all' ? ' selected' : '')}
           onClick={() => {
             setFamilyFilter('all');
+    setInterestFilter('all');
             setDomainFilter('all');
             setLimit(24);
           }}
@@ -163,9 +171,10 @@ export default function ExplorePage({
             <button
               type="button"
               key={fam.id}
-              className={'family-pill' + (familyFilter === fam.id ? ' selected' : '')}
+              className={'family-pill' + ((familyFilter === fam.id || (interestCategory?.families.length === 1 && interestCategory.families[0] === fam.id)) ? ' selected' : '')}
               onClick={() => {
                 setFamilyFilter(fam.id);
+                setInterestFilter('all');
                 setDomainFilter('all');
                 setLimit(24);
               }}
@@ -200,7 +209,7 @@ export default function ExplorePage({
         <p>
           Showing <strong>{Math.min(limit, filtered.length)}</strong> of <strong>{filtered.length}</strong> specific careers
         </p>
-        {(search || filter !== 'all' || domainFilter !== 'all' || familyFilter !== 'all' || statusFilter !== 'all' || onlyRegulated || comboSubjects.length > 0) && (
+        {(search || interestFilter !== 'all' || filter !== 'all' || domainFilter !== 'all' || familyFilter !== 'all' || statusFilter !== 'all' || onlyRegulated || comboSubjects.length > 0) && (
           <button type="button" className="text-button" onClick={resetAllFilters}>
             Reset filters
           </button>

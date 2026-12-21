@@ -1,4 +1,4 @@
-// Explainable hybrid recommendation engine across the full 15-family specific career catalogue.
+// Explainable hybrid recommendation engine across the full 16-family specific career catalogue.
 // Transparent deterministic rules only — NO machine learning or fabricated accuracy claims.
 import { ALL_CAREERS } from '../data/careers/index.js';
 import {
@@ -6,8 +6,7 @@ import {
   SCHOLARSHIPS_RICH,
   EXAMS_RICH,
   SKILLS_RICH,
-  ALL_RESOURCES,
-  gradeTier
+  ALL_RESOURCES
 } from '../data/catalog.js';
 import { scoreInterests } from '../logic.js';
 
@@ -20,16 +19,13 @@ export const WEIGHTS = {
     feedback: 0.07
   },
   linked: {
-    careerAffinity: 0.45,
-    subject: 0.25,
-    gradeFit: 0.2,
+    careerAffinity: 0.60,
+    subject: 0.30,
     feedback: 0.1
   },
   scholarship: {
-    gradeFit: 0.4,
-    scopeMatch: 0.3,
-    careerAffinity: 0.2,
-    deadline: 0.1
+    scopeMatch: 0.6,
+    careerAffinity: 0.4
   }
 };
 
@@ -48,6 +44,7 @@ const FAMILY_MODES = {
   aviation: ['hands', 'people'],
   agriculture: ['hands', 'ideas'],
   sports: ['people', 'hands'],
+  defence: ['people', 'hands'],
   emerging: ['digital', 'ideas']
 };
 
@@ -70,18 +67,8 @@ export function evaluateScholarshipEligibility(sch, profile = {}) {
   const missingInputs = [];
   const passedRules = [];
 
-  if (profile.grade !== undefined && profile.grade !== '') {
-    const g = Number(profile.grade);
-    if (rules.gradeMin && g < rules.gradeMin) {
-      failedRules.push(`grade_below_${rules.gradeMin}`);
-    } else if (rules.gradeMax && g > rules.gradeMax && sch.id === 'pm-usp-csss') {
-      failedRules.push(`grade_above_${rules.gradeMax}`);
-    } else {
-      passedRules.push('grade_window');
-    }
-  } else {
-    missingInputs.push('grade');
-  }
+  // Education-stage eligibility is checked on the official portal, never inferred.
+  if (rules.gradeMin || rules.gradeMax) missingInputs.push('education_eligibility');
 
   if (rules.stateCode && rules.stateCode !== 'ALL') {
     if (!profile.stateCode) {
@@ -123,7 +110,6 @@ export function buildRecommendations(profile = {}, feedbackMap = {}) {
     completed = false,
     subjects = [],
     mode = 'any',
-    grade = '10',
     stateCode = '',
     gender = 'unspecified',
     savedCareers = []
@@ -136,7 +122,6 @@ export function buildRecommendations(profile = {}, feedbackMap = {}) {
   const hasAnySignal = hasInterest || hasSubjects || hasMode || hasSaved;
 
   const interestScores = Object.fromEntries(scoreInterests(answers));
-  const tier = gradeTier(grade);
 
   // 1. Specific career recommendations across ALL 230+ roles (never vague category labels!)
   const careerItems = ALL_CAREERS.map((c) => {
@@ -201,24 +186,21 @@ export function buildRecommendations(profile = {}, feedbackMap = {}) {
     ...careerItems.slice(0, 12).filter((r) => r.reasons.length > 0).map((r) => r.id)
   ]);
 
-  const rankLinked = (list, keyPrefix, getCareers, getSubjects, getGradeFit) =>
+  const rankLinked = (list, keyPrefix, getCareers, getSubjects) =>
     list
       .map((item) => {
         const key = `${keyPrefix}:${item.id}`;
         const fb = feedbackMap[key];
         const linked = (getCareers(item) || []).filter((id) => topCareerIds.has(id));
         const matchedSubs = subjects.filter((s) => (getSubjects(item) || []).includes(s));
-        const gFit = getGradeFit(item, tier);
         const reasons = [];
 
         if (linked.length) reasons.push({ kind: 'linked_career', ids: linked.slice(0, 2) });
         matchedSubs.forEach((s) => reasons.push({ kind: 'subject', subject: s }));
-        if (gFit >= 0.8) reasons.push({ kind: 'grade', tier });
 
         const raw =
           WEIGHTS.linked.careerAffinity * norm(linked.length, Math.max(1, (getCareers(item) || []).length)) +
           WEIGHTS.linked.subject * (hasSubjects ? norm(matchedSubs.length, Math.max(1, (getSubjects(item) || []).length)) : 0) +
-          WEIGHTS.linked.gradeFit * gFit +
           WEIGHTS.linked.feedback * Math.max(0, feedbackBonus(feedbackMap, key));
 
         return {
@@ -231,31 +213,28 @@ export function buildRecommendations(profile = {}, feedbackMap = {}) {
           isPersonalized: linked.length > 0 || matchedSubs.length > 0
         };
       })
-      .filter((r) => r.feedback !== 'not_interested' && (hasAnySignal ? r.reasons.some((x) => x.kind !== 'grade') || r.score >= 0.2 : true))
+      .filter((r) => r.feedback !== 'not_interested' && (hasAnySignal ? r.reasons.length > 0 || r.score >= 0.2 : true))
       .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
 
   const courseItems = rankLinked(
     COURSES,
     'course',
     (x) => x.careers,
-    (x) => x.subjects,
-    (_, t) => (t === 'senior' ? 1 : t === 'secondary' ? 0.8 : 0.45)
+    (x) => x.subjects
   );
 
   const examItems = rankLinked(
     EXAMS_RICH,
     'exam',
     (x) => x.careers,
-    (x) => (x.careers || []).flatMap((id) => ALL_CAREERS.find((c) => c.id === id)?.subjects || []),
-    (_, t) => (t === 'senior' ? 1 : t === 'secondary' ? 0.65 : 0.25)
+    (x) => (x.careers || []).flatMap((id) => ALL_CAREERS.find((c) => c.id === id)?.subjects || [])
   );
 
-  const skillItems = rankLinked(SKILLS_RICH, 'skill', (x) => x.careers, () => [], () => 0.9);
-  const resourceItems = rankLinked(ALL_RESOURCES, 'resource', (x) => x.careers, () => [], () => 0.85);
+  const skillItems = rankLinked(SKILLS_RICH, 'skill', (x) => x.careers, () => []);
+  const resourceItems = rankLinked(ALL_RESOURCES, 'resource', (x) => x.careers, () => []);
 
   const scholarshipItems = SCHOLARSHIPS_RICH.map((sch) => {
-    const elig = evaluateScholarshipEligibility(sch, { grade, stateCode, gender });
-    const gFit = elig.failedRules.some((r) => r.startsWith('grade_')) ? 0.1 : tier === 'senior' ? 1 : tier === 'secondary' ? 0.75 : 0.35;
+    const elig = evaluateScholarshipEligibility(sch, { stateCode, gender });
     const scopeMatch = sch.rules?.stateCode === 'ALL' ? 0.8 : stateCode === sch.rules?.stateCode ? 1 : 0.2;
     const streamAffinity = sch.rules?.streamTags
       ? [...topCareerIds].some((cid) => ALL_CAREERS.find((c) => c.id === cid)?.streams.some((st) => sch.rules.streamTags.includes(st)))
@@ -263,7 +242,6 @@ export function buildRecommendations(profile = {}, feedbackMap = {}) {
         : 0.3
       : 0.6;
     const score =
-      WEIGHTS.scholarship.gradeFit * gFit +
       WEIGHTS.scholarship.scopeMatch * scopeMatch +
       WEIGHTS.scholarship.careerAffinity * streamAffinity;
 
@@ -279,7 +257,7 @@ export function buildRecommendations(profile = {}, feedbackMap = {}) {
       eligibility: elig,
       feedback: feedbackMap['scholarship:' + sch.id] || null,
       reasons,
-      isPersonalized: Boolean(stateCode || grade || topCareerIds.size)
+      isPersonalized: Boolean(stateCode || topCareerIds.size)
     };
   }).sort((a, b) => {
     const order = { eligible: 0, check_required: 1, unknown: 2, unlikely: 3 };
@@ -288,7 +266,6 @@ export function buildRecommendations(profile = {}, feedbackMap = {}) {
 
   return {
     isPersonalized: hasAnySignal,
-    gradeTier: tier,
     careers: careerItems,
     courses: courseItems,
     exams: examItems,

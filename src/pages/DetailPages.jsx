@@ -5,8 +5,7 @@ import {
   CAREER_META,
   COURSES,
   EXAMS_RICH,
-  SKILLS_RICH,
-  gradeTier
+  SKILLS_RICH
 } from '../data/catalog.js';
 import { evaluateScholarshipEligibility } from '../engine/recommend.js';
 import { InteractiveRoadmap } from '../Discovery.jsx';
@@ -18,7 +17,6 @@ import SalarySection from '../components/SalarySection.jsx';
 export function CareerDetailPage({
   career,
   lang,
-  grade,
   isSaved,
   onToggleSave,
   roadProgress,
@@ -28,14 +26,13 @@ export function CareerDetailPage({
   onAddGoal
 }) {
   const t = (s) => tr(s, lang);
-  const tier = gradeTier(grade);
   const family = CAREER_FAMILIES.find((f) => f.id === career.family) || CAREER_FAMILIES[0];
   const meta = CAREER_META[career.id] || {};
   const relatedCareers = (career.related || meta.related || [])
     .map((id) => CAREER_BY_ID[id])
     .filter(Boolean);
   const linkedCourses = (meta.courseIds || []).map((id) => COURSES.find((c) => c.id === id)).filter(Boolean);
-  const linkedExams = (meta.exams || []).map((id) => EXAMS_RICH.find((e) => e.id === id)).filter(Boolean);
+  const linkedExams = [...new Set([...(meta.exams || []), ...(career.examIds || [])])].map((id) => EXAMS_RICH.find((e) => e.id === id)).filter(Boolean);
   const linkedSkills = (meta.skillIds || []).map((id) => SKILLS_RICH.find((s) => s.id === id)).filter(Boolean);
   const linkedSubjects = (career.subjects || meta.subjects || [])
     .map((id) => SUBJECT_LIST.find((s) => s[0] === id))
@@ -56,9 +53,6 @@ export function CareerDetailPage({
               {career.status === 'emerging' ? 'Emerging' : 'Established'}
             </span>
             {career.isRegulated && <span className="badge warning">Regulated / Licensed</span>}
-            <span className="badge">
-              {tier === 'middle' ? 'Classes 7–8 view' : tier === 'secondary' ? 'Classes 9–10 view' : 'Classes 11–12 view'}
-            </span>
           </div>
           <h1>{t(career.name || career.title)}</h1>
           <p>{career.description || t(career.desc)}</p>
@@ -107,7 +101,7 @@ export function CareerDetailPage({
               <span key={s}>{s}</span>
             ))}
           </div>
-          {tier !== 'middle' && career.tools?.length > 0 && (
+          {career.tools?.length > 0 && (
             <>
               <h3>{t('Tools & technologies|उपकरण और तकनीक|साधने व तंत्रज्ञान')}</h3>
               <p>{career.tools.join(' · ')}</p>
@@ -125,13 +119,12 @@ export function CareerDetailPage({
             <strong>{t('School pathways|स्कूली रास्ते|शालेय मार्ग')}:</strong>{' '}
             {(career.streams || []).map((id) => t(streams.find((s) => s.id === id)?.name || id)).join(' · ')}
           </p>
-          {tier !== 'middle' ? (
-            <>
+          <>
               <h3>{t('Relevant undergraduate degrees / routes|संबंधित स्नातक डिग्री|संबंधित पदवी / मार्ग')}</h3>
               <ul className="clean-list">
                 {(career.ugDegrees || []).map((deg, i) => <li key={i}>{deg}</li>)}
               </ul>
-              {tier === 'senior' && career.pgDegrees?.length > 0 && (
+              {career.pgDegrees?.length > 0 && (
                 <>
                   <h3>{t('Possible postgraduate options|स्नातकोत्तर विकल्प|पदव्युत्तर पर्याय')}</h3>
                   <ul className="clean-list">
@@ -149,19 +142,12 @@ export function CareerDetailPage({
                 </div>
               )}
             </>
-          ) : (
-            <p className="muted">
-              Switch to Classes 9–10 or 11–12 in Home anytime to see full degree, exam, and licensing details. Every career stays open to explore!
-            </p>
-          )}
         </section>
 
         <section className="panel">
           <h2>{t('Roles, progression & licensing|भूमिकाएँ, प्रगति और लाइसेंस|भूमिका, प्रगती व परवाना')}</h2>
           <p><strong>{t('Entry-level titles|शुरुआती पद|प्रारंभिक पदे')}:</strong> {(career.entryTitles || []).join(' · ')}</p>
-          {tier !== 'middle' && (
-            <p><strong>{t('Typical progression|करियर प्रगति|करिअर प्रगती')}:</strong> {career.progression}</p>
-          )}
+          <p><strong>{t('Typical progression|करियर प्रगति|करिअर प्रगती')}:</strong> {career.progression}</p>
           <p>
             <strong>{t('Licensing / regulation|लाइसेंस / नियम|परवाना / नियमन')}:</strong>{' '}
             <span className={'badge ' + (career.isRegulated ? 'warning' : 'success')}>
@@ -169,7 +155,10 @@ export function CareerDetailPage({
             </span>
           </p>
           <p>{career.licensingNote}</p>
-          {tier === 'senior' && linkedExams.length > 0 && (
+          <h3>{t('Entry requirements & selection|प्रवेश और चयन|प्रवेश व निवड')}</h3>
+          <p>{career.entry}</p>
+          {career.family === 'defence' && <p><strong>Age, nationality, physical and medical standards:</strong> Check the latest official notification for the specific entry, category and branch before applying.</p>}
+          {linkedExams.length > 0 && (
             <div className="pill-links">
               {linkedExams.map((ex) => (
                 <button type="button" key={ex.id} className="chip-link" onClick={() => onNavigate('exam-detail', { id: ex.id })}>
@@ -181,7 +170,7 @@ export function CareerDetailPage({
         </section>
       </div>
 
-      {hasLegacyRoadmap && (
+      {(hasLegacyRoadmap || career.pathways?.length > 0) && (
         <InteractiveRoadmap
           career={career}
           lang={lang}
