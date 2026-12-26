@@ -807,6 +807,26 @@ export default function App() {
                 <span aria-hidden="true">→</span>
               </button>
 
+              <section className="career-spotlight" aria-labelledby="career-spotlight-title">
+                <span className="career-spotlight-art" aria-hidden="true">
+                  <DomainIconSvg id="law" size={30} />
+                </span>
+                <div className="career-spotlight-copy">
+                  <span className="career-spotlight-badge">
+                    {t('Career spotlight|करियर स्पॉटलाइट|करिअर स्पॉटलाइट')}
+                  </span>
+                  <h2 id="career-spotlight-title">
+                    {t('Have you ever thought about becoming an IAS officer?|क्या आपने कभी IAS अधिकारी बनने के बारे में सोचा है?|IAS अधिकारी होण्याचा तुम्ही कधी विचार केला आहे का?')}
+                  </h2>
+                  <p>
+                    {t('Discover the world of Civil Services! Learn how IAS, IPS and other officers help shape the country, what it takes to become one, and how you can start exploring this career.|सिविल सेवाओं की दुनिया जानें! जानें कि IAS, IPS और अन्य अधिकारी देश को आगे बढ़ाने में कैसे मदद करते हैं, उन्हें बनने के लिए क्या चाहिए और आप इस करियर को कैसे खोज सकते हैं।|नागरी सेवांचे जग जाणून घ्या! IAS, IPS आणि इतर अधिकारी देशाच्या जडणघडणीत कशी मदत करतात, त्यासाठी काय आवश्यक आहे आणि या करिअरचा शोध कसा घ्यायचा ते समजून घ्या.')}
+                  </p>
+                </div>
+                <button type="button" className="career-spotlight-cta" onClick={() => navigate('upsc')}>
+                  {t('Explore UPSC Careers|UPSC करियर देखें|UPSC करिअर पाहा')} <span aria-hidden="true">→</span>
+                </button>
+              </section>
+
               {/* Colorful Bento Feature Showcase */}
               <div className="bento-row">
                 <button type="button" className="bento-card bento-assess" onClick={() => navigate('quiz')}>

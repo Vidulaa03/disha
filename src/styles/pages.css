@@ -1,5 +1,90 @@
 /* Disha Art-Directed Page Compositions — varied rhythms, open editorial layouts, bold flat color */
 
+.career-spotlight {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 17px 20px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--violet);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.career-spotlight-art {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-sm);
+  background: var(--violet-soft);
+  color: var(--violet);
+}
+
+.career-spotlight-copy {
+  min-width: 0;
+}
+
+.career-spotlight-badge {
+  display: inline-block;
+  margin-bottom: 4px;
+  color: var(--violet);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.career-spotlight h2 {
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+}
+
+.career-spotlight p {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  margin-top: 4px;
+}
+
+.career-spotlight-cta {
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .career-spotlight {
+    grid-template-columns: 42px minmax(0, 1fr);
+    gap: 10px 12px;
+    padding: 14px;
+  }
+
+  .career-spotlight-art {
+    width: 40px;
+    height: 40px;
+  }
+
+  .career-spotlight-art svg {
+    width: 25px;
+    height: 25px;
+  }
+
+  .career-spotlight h2 {
+    font-size: 1.02rem;
+  }
+
+  .career-spotlight p {
+    font-size: 0.79rem;
+  }
+
+  .career-spotlight-cta {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 46px;
+    justify-content: center;
+  }
+}
+
 /* ========== HOME: EDITORIAL POSTER HERO (no blobs, no floating chips!) ========== */
 .welcome-v2 {
   display: grid;
