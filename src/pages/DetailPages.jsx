@@ -72,6 +72,11 @@ export function CareerDetailPage({
             <Button variant="secondary" onClick={() => onNavigate('search', {}, { q: career.title })}>
               ⌕ {t('Search live web sources|बाहरी वेब स्रोत खोजें|बाह्य वेब स्रोत शोधा')}
             </Button>
+            {career.id === 'civil-servant' && (
+              <Button variant="secondary" onClick={() => onNavigate('upsc')}>
+                Open UPSC civil services guide →
+              </Button>
+            )}
           </div>
         </div>
         <span className="detail-symbol" aria-hidden="true">
@@ -367,6 +372,11 @@ export function ExamDetailPage({ exam, lang, isSaved, onToggleSave, onNavigate, 
               <a className="secondary" href={exam.url} target="_blank" rel="noopener noreferrer">
                 {t('Official site|आधिकारिक साइट|अधिकृत संकेतस्थळ')} ↗
               </a>
+            )}
+            {exam.id === 'upsc-cse' && (
+              <Button variant="secondary" onClick={() => onNavigate('upsc')}>
+                Interactive UPSC guide →
+              </Button>
             )}
           </div>
         </div>

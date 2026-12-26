@@ -32,6 +32,8 @@ test('router parses canonical paths, detail routes, aliases and query strings', 
   });
   assert.deepEqual(parseRoute('#/colleges'), { name: 'colleges', params: {}, query: {} });
   assert.deepEqual(parseRoute('#/admin'), { name: 'admin', params: {}, query: {} });
+  assert.deepEqual(parseRoute('#/upsc'), { name: 'upsc', params: {}, query: {} });
+  assert.deepEqual(parseRoute('#/civil-services'), { name: 'upsc', params: {}, query: {} });
   assert.deepEqual(parseRoute('#/unknown-page'), { name: 'home', params: {}, query: {} });
 });
 
@@ -41,6 +43,7 @@ test('router builds canonical hashes and maps nav groups', () => {
   assert.equal(buildHash('course-detail', { id: 'bca' }), '#/courses/bca');
   assert.equal(buildHash('scholarship-detail', { id: 'mahadbt' }), '#/scholarships/mahadbt');
   assert.equal(buildHash('exam-detail', { id: 'neet-ug' }), '#/exams/neet-ug');
+  assert.equal(buildHash('upsc'), '#/upsc');
   assert.equal(buildHash('search', {}, { q: 'NEET', empty: '' }), '#/search?q=NEET');
   assert.equal(navGroupForRoute('course-detail'), 'explore');
   assert.equal(navGroupForRoute('colleges'), 'explore');

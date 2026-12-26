@@ -410,16 +410,17 @@ export const DESIGN_LAW_EDU_ENV_CAREERS = [
   }),
   defineCareer({
     id: 'civil-servant',
-    title: 'Civil Servant (IAS / IPS / State Admin)',
+    title: 'UPSC Civil Services (IAS / IPS / IFS / IRS)',
     family: 'law',
     sub: 'Civil Services',
-    industry: 'Government Administration',
-    desc: 'Lead public departments, district administration, welfare delivery, and law & order.',
-    subjects: ['society', 'language'],
-    ug: ['Any recognized bachelor’s degree (eligible for UPSC / State PSC exams)'],
-    skills: ['Policy execution', 'Ethics', 'Crisis management', 'Public service'],
+    industry: 'Government Administration & Public Service',
+    desc: 'Serve across public administration, law & order, foreign relations, taxation, and community development via the UPSC Civil Services Examination.',
+    subjects: ['society', 'language', 'business', 'math'],
+    ug: ['Any recognized bachelor’s degree in Science, Commerce, or Arts (eligible for UPSC CSE / State PSC)'],
+    skills: ['Policy execution', 'Ethics', 'Crisis management', 'Public service', 'Communication'],
     related: ['diplomat', 'govt-prog-manager', 'policy-analyst'],
-    syn: ['ias', 'ips', 'public administrator', 'upsc']
+    examIds: ['upsc-cse'],
+    syn: ['ias', 'ips', 'ifs', 'irs', 'public administrator', 'district collector', 'district magistrate', 'government officer', 'public administration', 'diplomat', 'indian foreign service', 'civil servant', 'upsc', 'civil services', 'cse']
   }),
   defineCareer({
     id: 'diplomat',

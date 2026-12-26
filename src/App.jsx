@@ -52,6 +52,7 @@ import SearchPage from './pages/SearchPage.jsx';
 import JourneyPage from './pages/JourneyPage.jsx';
 import ShortlistPage from './pages/ShortlistPage.jsx';
 import AdminPage from './pages/AdminPage.jsx';
+import UPSCPage from './pages/UPSCPage.jsx';
 import heroImage from './assets/students.webp';
 
 const PRIMARY_NAV = [
@@ -78,6 +79,7 @@ const SECONDARY_NAV = [
 
 const MOBILE_DRAWER_NAV = [
   ['news', '◉', 'Career Pulse|करियर पल्स|करिअर पल्स'],
+  ['upsc', '⚖', 'UPSC Civil Services|UPSC सिविल सेवाएँ|UPSC नागरी सेवा'],
   ['saved', '♡', 'Shortlist|पसंदीदा|निवड'],
   ['quiz', '✦', 'Assessment|आकलन|चाचणी'],
   ['recommend', '↗', 'Recommendations|सुझाव|सूचना'],
@@ -167,6 +169,7 @@ export default function App() {
   const [mythAnswers, setMythAnswers] = useLocal('myth-answers', {});
   const [selectedSubjects, setSelectedSubjects] = useLocal('subjects', []);
   const [learningMode, setLearningMode] = useLocal('learning-mode', 'any');
+  const [grade, setGrade] = useLocal('grade', '');
   const [stateCode, setStateCode] = useLocal('state-code', '');
   const [gender, setGender] = useLocal('gender', 'unspecified');
   const [roadProgress, setRoadProgress] = useLocal('road-progress', {});
@@ -260,6 +263,7 @@ export default function App() {
     completed: result,
     subjects: selectedSubjects,
     mode: learningMode,
+    grade,
     stateCode,
     gender,
     savedCareers: shortlist.career
@@ -1047,6 +1051,7 @@ export default function App() {
                 {[
                   ['quiz', '✦', 'Interest & skill assessment|रुचि और कौशल आकलन|आवड व कौशल्य चाचणी', result ? 'Completed — view your profile|पूर्ण — अपनी प्रोफाइल देखें|पूर्ण — तुमचे प्रोफाइल पहा' : '20 short questions at your own pace.|अपनी गति से 20 छोटे प्रश्न।|तुमच्या गतीने 20 छोटे प्रश्न.'],
                   ['recommend', '↗', 'Multi-category recommendations|बहु-श्रेणी सुझाव|बहु-श्रेणी सूचना', recs.isPersonalized ? `${recs.careers.length} careers + courses, exams & skills` : 'Pick subjects you enjoy to personalize.|पसंदीदा विषय चुनकर सुझाव पाएँ।|आवडते विषय निवडून सूचना मिळवा.'],
+                  ['upsc', '⚖', 'UPSC Civil Services guide|UPSC सिविल सेवा गाइड|UPSC नागरी सेवा मार्गदर्शक', 'Understand IAS, IPS, IFS, eligibility, stages and school preparation.|IAS, IPS, IFS, पात्रता और तैयारी समझें।|IAS, IPS, IFS, पात्रता आणि तयारी समजून घ्या.'],
                   ['myth', '?', 'Myth or fact?|सच या मिथक?|सत्य की समज?', 'Sourced quick activity linked to real careers.|स्रोत सहित झटपट गतिविधि।|स्रोत असलेला झटपट उपक्रम.']
                 ].map(([target, icon, name, desc]) => (
                   <button type="button" className="tool-card" key={target} onClick={() => navigate(target)}>
@@ -1136,6 +1141,10 @@ export default function App() {
               onOpenCareer={openCareer}
               onNavigate={navigate}
             />
+          )}
+
+          {page === 'upsc' && (
+            <UPSCPage lang={lang} onNavigate={navigate} />
           )}
 
           {page === 'detail' &&

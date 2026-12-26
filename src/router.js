@@ -24,6 +24,8 @@ const ALIASES = {
   '/myth-or-fact': 'myth',
   '/myth': 'myth',
   '/search': 'search',
+  '/upsc': 'upsc',
+  '/civil-services': 'upsc',
   '/admin': 'admin'
 };
 
@@ -43,6 +45,7 @@ const CANONICAL = {
   saved: '/shortlist',
   myth: '/myth-or-fact',
   search: '/search',
+  upsc: '/upsc',
   admin: '/admin'
 };
 
@@ -61,7 +64,12 @@ export function parseRoute(hash = '') {
   ];
   for (const [prefix, routeName] of detailPrefixes) {
     if (trimmed.startsWith(prefix)) {
-      const id = decodeURIComponent(trimmed.slice(prefix.length));
+      let id = '';
+      try {
+        id = decodeURIComponent(trimmed.slice(prefix.length));
+      } catch {
+        return { name: routeName, params: { id: '' }, query };
+      }
       if (id) return { name: routeName, params: { id }, query };
     }
   }
@@ -85,7 +93,7 @@ export function buildHash(name, params = {}, query = {}) {
 }
 
 export function navGroupForRoute(name) {
-  if (['detail', 'course-detail', 'roadmaps', 'skills', 'colleges'].includes(name)) return 'explore';
+  if (['detail', 'course-detail', 'roadmaps', 'skills', 'colleges', 'upsc'].includes(name)) return 'explore';
   if (['quiz', 'recommend', 'myth'].includes(name)) return 'discover';
   if (['exams', 'exam-detail', 'scholarship-detail'].includes(name)) return 'funding';
   return name;
@@ -112,6 +120,7 @@ export function routeTitle(name, t, itemName) {
     saved: 'Shortlist|पसंदीदा|निवड',
     myth: 'Myth or fact|सच या मिथक|सत्य की समज',
     search: 'Search|खोजें|शोधा',
+    upsc: 'UPSC Civil Services|UPSC सिविल सेवाएँ|UPSC नागरी सेवा',
     admin: 'NGO Admin Preview|NGO एडमिन प्रीव्यू|NGO ॲडमिन प्रीव्ह्यू'
   };
   if (name === 'home') return labels.home;
