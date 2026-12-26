@@ -79,11 +79,12 @@ export default function AdminPage({
                 : 'Loading live provider registry…'}
             </p>
           </div>
-          <Button onClick={() => triggerSync(null)} disabled={syncing}>
+          <Button onClick={() => triggerSync(null)} disabled={syncing || !pipeline?.manualSyncAllowed}>
             {syncing ? 'Running live sync…' : '↻ Run live sync now'}
           </Button>
         </div>
 
+        {pipeline && !pipeline.manualSyncAllowed && <p className="muted">Manual provider sync is restricted to authorized backend requests in production.</p>}
         {syncError && <div className="notice">{syncError}</div>}
 
         {pipeline && (
@@ -155,7 +156,7 @@ export default function AdminPage({
                         <button
                           type="button"
                           className="mini-btn"
-                          disabled={syncing || p.accessMode === 'scheduled_dataset'}
+                          disabled={syncing || !pipeline?.manualSyncAllowed || p.accessMode === 'scheduled_dataset'}
                           onClick={() => triggerSync(p.providerId)}
                         >
                           Sync

@@ -1,3 +1,4 @@
+import { careerRoadmapSteps, completedRoadmapSteps } from '../Discovery.jsx';
 import React, { useState } from 'react';
 import { tr, weeks } from '../data.js';
 import { ALL_CAREERS } from '../data/careers/index.js';
@@ -21,7 +22,7 @@ export default function JourneyPage({
   const [goalType, setGoalType] = useState('custom');
 
   const totalTasks = weeks.reduce((n, w) => n + w[1].length, 0);
-  const progress = Math.round((checks.length / totalTasks) * 100);
+  const progress = Math.min(100, Math.round((checks.length / totalTasks) * 100));
 
   const activeRoadmaps = ALL_CAREERS.filter((c) => (roadProgress[c.id] || []).length > 0);
 
@@ -123,7 +124,8 @@ export default function JourneyPage({
           <h2>{t('Active career roadmaps|सक्रिय करियर रोडमैप|सक्रिय करिअर मार्ग')}</h2>
           <div className="roadmap-grid">
             {activeRoadmaps.map((c) => {
-              const count = (roadProgress[c.id] || []).length;
+              const total = careerRoadmapSteps(c).length;
+              const count = completedRoadmapSteps(c, roadProgress[c.id]).length;
               return (
                 <button
                   type="button"
@@ -134,8 +136,8 @@ export default function JourneyPage({
                   <div>
                     <h3>{t(c.name)}</h3>
                     <div className="roadmap-mini">
-                      <span>{count}/7</span>
-                      <ProgressBar value={count} max={7} />
+                      <span>{count}/{total}</span>
+                      <ProgressBar value={count} max={total} />
                     </div>
                   </div>
                   <span aria-hidden="true">→</span>

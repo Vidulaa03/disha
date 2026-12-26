@@ -2,7 +2,8 @@
 // exams, skills, resources, Career Pulse categories & tools — with synonyms, typo tolerance,
 // NL intent detection, and optional non-hiding personalisation boost.
 import { streams, domains } from '../data.js';
-import { ALL_CAREERS, CAREER_FAMILIES } from '../data/careers/index.js';
+import { pathwayLabel } from '../data/careers/educationRoutes.js';
+import { ALL_CAREERS, CAREER_BY_ID, CAREER_FAMILIES } from '../data/careers/index.js';
 import {
   COURSES,
   SCHOLARSHIPS_RICH,
@@ -205,6 +206,7 @@ export function searchUnified(query, lang = 'en', filters = {}, profile = null) 
   const intent = analyzeQuery(query);
   if (!intent.clean) return [];
 
+  const selectedPathway = filters.pathway && filters.pathway !== 'all' ? filters.pathway : (intent.detectedPathway && /after|stream|pathway/.test(intent.clean) ? intent.detectedPathway : 'all');
   const profileSubjects = profile?.subjects || [];
   const rawResults = getSearchIndex().map((r) => {
     const titleLow = (r.title + ' ' + tr(r.title, lang)).toLowerCase().normalize('NFC');
@@ -264,16 +266,15 @@ export function searchUnified(query, lang = 'en', filters = {}, profile = null) 
 
     if (hitCount === 0 && !intentMatched && !hay.includes(intent.clean)) score = 0;
 
-    return { ...r, rank: score };
+    const career = r.type === 'career' ? CAREER_BY_ID[r.id] : null;
+    return { ...r, rank: score, selectedPathway, ...(career ? {meta:{...r.meta, ugDegree:pathwayLabel(career,selectedPathway)}} : {}) };
   });
 
   return rawResults
     .filter((r) => {
       if (r.rank <= 0) return false;
       if (filters.type && filters.type !== 'all' && r.type !== filters.type) return false;
-      if (filters.pathway && filters.pathway !== 'all') {
-        if (!r.facets?.pathways?.includes(filters.pathway)) return false;
-      }
+      if (selectedPathway !== 'all' && ['career','course','pathway'].includes(r.type) && !r.facets?.pathways?.includes(selectedPathway)) return false;
       if (filters.scope && filters.scope !== 'all' && r.type === 'scholarship') {
         if (r.facets?.scope !== filters.scope) return false;
       }

@@ -191,7 +191,7 @@ export function buildRecommendations(profile = {}, feedbackMap = {}) {
       .map((item) => {
         const key = `${keyPrefix}:${item.id}`;
         const fb = feedbackMap[key];
-        const linked = (getCareers(item) || []).filter((id) => topCareerIds.has(id));
+        const linked = [...new Set(getCareers(item) || [])].filter((id) => topCareerIds.has(id));
         const matchedSubs = subjects.filter((s) => (getSubjects(item) || []).includes(s));
         const reasons = [];
 
@@ -199,8 +199,8 @@ export function buildRecommendations(profile = {}, feedbackMap = {}) {
         matchedSubs.forEach((s) => reasons.push({ kind: 'subject', subject: s }));
 
         const raw =
-          WEIGHTS.linked.careerAffinity * norm(linked.length, Math.max(1, (getCareers(item) || []).length)) +
-          WEIGHTS.linked.subject * (hasSubjects ? norm(matchedSubs.length, Math.max(1, (getSubjects(item) || []).length)) : 0) +
+          WEIGHTS.linked.careerAffinity * norm(linked.length, Math.max(1, new Set(getCareers(item) || []).size)) +
+          WEIGHTS.linked.subject * (hasSubjects ? norm(matchedSubs.length, Math.max(1, new Set(getSubjects(item) || []).size)) : 0) +
           WEIGHTS.linked.feedback * Math.max(0, feedbackBonus(feedbackMap, key));
 
         return {
@@ -259,7 +259,7 @@ export function buildRecommendations(profile = {}, feedbackMap = {}) {
       reasons,
       isPersonalized: Boolean(stateCode || topCareerIds.size)
     };
-  }).sort((a, b) => {
+  }).filter(r => r.feedback !== 'not_interested').sort((a, b) => {
     const order = { eligible: 0, check_required: 1, unknown: 2, unlikely: 3 };
     return (order[a.eligibility.status] ?? 2) - (order[b.eligibility.status] ?? 2) || b.score - a.score;
   });

@@ -27,7 +27,7 @@ const middleware = (server) => {
       return sendJson(result.status, result.body);
     }
     if (url.pathname === '/api/pipeline/status') {
-      return sendJson(200, getPipelineSnapshot());
+      return sendJson(200, { ...getPipelineSnapshot(), manualSyncAllowed: true });
     }
     if (url.pathname === '/api/pipeline/run' && req.method === 'POST') {
       let body = '';
@@ -39,7 +39,7 @@ const middleware = (server) => {
           const results = parsed.providerId
             ? [await runProviderSync(parsed.providerId)]
             : await runAllLiveSyncs();
-          sendJson(200, { results, snapshot: getPipelineSnapshot() });
+          sendJson(200, { results, snapshot: { ...getPipelineSnapshot(), manualSyncAllowed: true } });
         } catch (err) {
           sendJson(400, { error: String(err?.message || err) });
         }

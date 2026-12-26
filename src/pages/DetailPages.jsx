@@ -16,6 +16,7 @@ import SalarySection from '../components/SalarySection.jsx';
 
 export function CareerDetailPage({
   career,
+  selectedPathway = 'all',
   lang,
   isSaved,
   onToggleSave,
@@ -31,8 +32,12 @@ export function CareerDetailPage({
   const relatedCareers = (career.related || meta.related || [])
     .map((id) => CAREER_BY_ID[id])
     .filter(Boolean);
-  const linkedCourses = (meta.courseIds || []).map((id) => COURSES.find((c) => c.id === id)).filter(Boolean);
-  const linkedExams = [...new Set([...(meta.exams || []), ...(career.examIds || [])])].map((id) => EXAMS_RICH.find((e) => e.id === id)).filter(Boolean);
+  const routes = Object.entries(career.streamRoutes || {}).sort(([a],[b]) => Number(b === selectedPathway) - Number(a === selectedPathway));
+  const selected = career.streamRoutes?.[selectedPathway];
+  const applicable = selected ? [selected] : routes.map(([,r]) => r);
+  const courseIds = [...new Set(applicable.flatMap(r=>r.courseIds || []))];
+  const linkedCourses = courseIds.map(id => COURSES.find(c => c.id === id)).filter(Boolean);
+  const linkedExams = [...new Set([...linkedCourses.flatMap(c=>c.exams || []), ...(career.examIds || [])])].map(id => EXAMS_RICH.find(e => e.id === id)).filter(Boolean);
   const linkedSkills = (meta.skillIds || []).map((id) => SKILLS_RICH.find((s) => s.id === id)).filter(Boolean);
   const linkedSubjects = (career.subjects || meta.subjects || [])
     .map((id) => SUBJECT_LIST.find((s) => s[0] === id))
@@ -122,7 +127,11 @@ export function CareerDetailPage({
           <>
               <h3>{t('Relevant undergraduate degrees / routes|संबंधित स्नातक डिग्री|संबंधित पदवी / मार्ग')}</h3>
               <ul className="clean-list">
-                {(career.ugDegrees || []).map((deg, i) => <li key={i}>{deg}</li>)}
+                {routes.map(([id,r]) => <li key={id} style={{marginBottom:12}}>
+                  <strong>{t(streams.find(s=>s.id===id)?.name || id)}{id===selectedPathway ? ' · Selected pathway' : ''}</strong>
+                  <div>{r.course}</div>
+                  <small>{r.kind} — {r.requirements}</small>
+                </li>)}
               </ul>
               {career.pgDegrees?.length > 0 && (
                 <>
@@ -159,13 +168,13 @@ export function CareerDetailPage({
           <p>{career.entry}</p>
           {career.family === 'defence' && <p><strong>Age, nationality, physical and medical standards:</strong> Check the latest official notification for the specific entry, category and branch before applying.</p>}
           {linkedExams.length > 0 && (
-            <div className="pill-links">
+            <><p><small>Possible entrance or recruitment tests — confirm which applies to your exact programme and entry.</small></p><div className="pill-links">
               {linkedExams.map((ex) => (
                 <button type="button" key={ex.id} className="chip-link" onClick={() => onNavigate('exam-detail', { id: ex.id })}>
                   {ex.name} →
                 </button>
               ))}
-            </div>
+            </div></>
           )}
         </section>
       </div>
@@ -232,6 +241,7 @@ export function CourseDetailPage({ course, lang, isSaved, onToggleSave, onNaviga
           <div className="eyebrow">{course.level}</div>
           <h1>{course.name}</h1>
           <p>{course.durationNote}</p>
+          <p>{course.eligibilityNote}</p>
           <Button onClick={() => onToggleSave('course', course.id)}>
             {isSaved ? '♥ ' : '♡ '}
             {t(isSaved ? 'Remove from shortlist|पसंदीदा से हटाएँ|निवडीतून काढा' : 'Save course|कोर्स सहेजें|अभ्यासक्रम जतन करा')}
